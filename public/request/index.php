@@ -1,0 +1,129 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/../../includes/auth.php';
+
+$user = require_login();
+[$where, $params] = visibility_sql($user);
+
+$filters = [
+    'divisi' => trim((string) ($_GET['divisi'] ?? '')),
+    'status' => trim((string) ($_GET['status'] ?? '')),
+    'q'      => trim((string) ($_GET['q'] ?? '')),
+];
+
+$sqlWhere = [$where];
+if ($filters['divisi'] !== '') {
+    $sqlWhere[] = 'p.divisi_id = :f_div';
+    $params['f_div'] = $filters['divisi'];
+}
+if ($filters['status'] !== '') {
+    $sqlWhere[] = 'p.status_id = :f_status';
+    $params['f_status'] = $filters['status'];
+}
+if ($filters['q'] !== '') {
+    $sqlWhere[] = '(p.nama_proyek ILIKE :f_q OR p.nomor_project ILIKE :f_q2)';
+    $params['f_q'] = '%' . $filters['q'] . '%';
+    $params['f_q2'] = '%' . $filters['q'] . '%';
+}
+
+$projects = q(
+    'SELECT p.*, st.nama_status, d.nama_divisi, pp.nama_pic AS pic_peminta,
+            pk.nama_pic AS pic_kreatif, sd.nama_subdivisi
+       FROM proyek p
+       JOIN status_proyek st ON st.status_id = p.status_id
+       JOIN divisi_peminta d ON d.divisi_id = p.divisi_id
+       LEFT JOIN pic_peminta pp ON pp.pic_peminta_id = p.pic_peminta_id
+       LEFT JOIN pic_kreatif pk ON pk.pic_kreatif_id = p.pic_kreatif_id
+       LEFT JOIN subdivisi sd ON sd.subdivisi_id = p.subdivisi_id
+      WHERE ' . implode(' AND ', $sqlWhere) . '
+      ORDER BY p.tanggal_pengajuan DESC, p.project_id DESC',
+    $params
+)->fetchAll();
+
+$divisis = q('SELECT divisi_id, nama_divisi FROM divisi_peminta ORDER BY nama_divisi')->fetchAll();
+$statuses = q('SELECT status_id, nama_status FROM status_proyek ORDER BY status_id')->fetchAll();
+
+$pageTitle = 'Request COPM';
+require __DIR__ . '/../../includes/header.php';
+?>
+<div class="card">
+    <div class="pagehead" style="margin-bottom:14px">
+        <h2 class="mt0">Daftar COPM</h2>
+        <a class="btn" href="/request/create.php">+ Buat COPM</a>
+    </div>
+    <form method="get" action="/request/index.php" class="filters">
+        <div class="field">
+            <label for="q">Cari</label>
+            <input type="search" id="q" name="q" value="<?= e($filters['q']) ?>" placeholder="Nama proyek atau nomor">
+        </div>
+        <div class="field">
+            <label for="divisi">Divisi</label>
+            <select id="divisi" name="divisi">
+                <option value="">Semua divisi</option>
+                <?php foreach ($divisis as $d): ?>
+                    <option value="<?= e($d['divisi_id']) ?>" <?= $filters['divisi'] === $d['divisi_id'] ? 'selected' : '' ?>><?= e($d['nama_divisi']) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="field">
+            <label for="status">Status</label>
+            <select id="status" name="status">
+                <option value="">Semua status</option>
+                <?php foreach ($statuses as $s): ?>
+                    <option value="<?= e($s['status_id']) ?>" <?= $filters['status'] === $s['status_id'] ? 'selected' : '' ?>><?= e($s['nama_status']) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="buttons">
+            <button type="submit" class="btn secondary">Filter</button>
+            <a class="btn secondary" href="/request/index.php">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <?php if (!$projects): ?>
+        <p class="muted">Tidak ada COPM yang cocok.</p>
+    <?php else: ?>
+        <div class="table-wrap">
+            <table class="data">
+                <thead>
+                <tr>
+                    <th>Nomor</th>
+                    <th>Nama proyek</th>
+                    <th>Divisi peminta</th>
+                    <th>Sub divisi</th>
+                    <th>Deadline</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                </tr>
+                </thead>
+                <tbody>
+                <?php foreach ($projects as $p): ?>
+                    <tr>
+                        <td><?= e($p['nomor_project']) ?></td>
+                        <td>
+                            <a href="/request/show.php?id=<?= e($p['project_id']) ?>"><?= e($p['nama_proyek']) ?></a>
+                            <div class="muted small">Pengajuan <?= e($p['tanggal_pengajuan']) ?></div>
+                        </td>
+                        <td><?= e($p['nama_divisi']) ?></td>
+                        <td><?= e($p['nama_subdivisi'] ?? '—') ?></td>
+                        <td><?= e($p['deadline'] ?? '—') ?></td>
+                        <td><?= status_badge($p['status_id'], $p['nama_status']) ?></td>
+                        <td class="actions">
+                            <?php if (can_edit_copm($user, $p)): ?>
+                                <a class="btn small secondary" href="/request/edit.php?id=<?= e($p['project_id']) ?>">Ubah</a>
+                                <a class="btn small danger" href="/request/delete.php?id=<?= e($p['project_id']) ?>">Hapus</a>
+                            <?php else: ?>
+                                <span class="muted small">—</span>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <p class="muted small mt16"><?= count($projects) ?> COPM ditampilkan.</p>
+    <?php endif; ?>
+</div>
+<?php require __DIR__ . '/../../includes/footer.php'; ?>
