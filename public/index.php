@@ -56,33 +56,73 @@ if (in_array($user['role'], STEP_ROLES, true)) {
 $pageTitle = 'Home';
 require __DIR__ . '/../includes/header.php';
 ?>
-<div class="grid grid-4">
-    <div class="stat">
-        <div class="num"><?= (int) $total ?></div>
-        <div class="label">COPM terlihat untuk Anda</div>
-        <div class="hint"><?= e(role_label($user['role'])) ?></div>
+<?php
+$tone = [
+    'ST001' => 'tone-done',
+    'ST002' => 'tone-idle',
+    'ST003' => 'tone-progress',
+    'ST004' => 'tone-skipped',
+    'ST005' => 'tone-rejected',
+    'ST006' => 'tone-review',
+];
+?>
+<section class="card">
+    <div class="board-head">
+        <div>
+            <h2>Papan status</h2>
+            <p class="muted small">Sebaran COPM yang terlihat untuk Anda saat ini.</p>
+        </div>
+        <div class="board-total">
+            <span class="num"><?= (int) $total ?></span>
+            <span class="cap">COPM</span>
+        </div>
     </div>
-    <?php foreach ($statusRows as $row): ?>
-        <div class="stat">
-            <div class="num"><?= (int) $row['total'] ?></div>
-            <div class="label"><?= e($row['nama_status']) ?></div>
-        </div>
-    <?php endforeach; ?>
-    <?php if ($user['role'] === 'anggota'): ?>
-        <div class="stat">
-            <div class="num"><?= $myTasks ?></div>
-            <div class="label">Tugas aktif Anda</div>
-            <div class="hint"><a href="/assign/index.php">Buka Assign</a></div>
-        </div>
-    <?php endif; ?>
-    <?php if ($pendingApprovals > 0): ?>
-        <div class="stat">
-            <div class="num"><?= $pendingApprovals ?></div>
-            <div class="label">Menunggu approval Anda</div>
-            <div class="hint"><a href="/approve/index.php">Buka Approve</a></div>
-        </div>
-    <?php endif; ?>
-</div>
+    <div class="dist" role="img" aria-label="Sebaran <?= (int) $total ?> COPM per status">
+        <?php if ($total === 0): ?>
+            <span class="dist-empty"></span>
+        <?php else: ?>
+            <?php foreach ($statusRows as $row): ?>
+                <?php if ((int) $row['total'] > 0): ?>
+                    <span class="dist-seg <?= e($tone[$row['status_id']]) ?>" style="flex: <?= (int) $row['total'] ?>" title="<?= e($row['nama_status']) ?>: <?= (int) $row['total'] ?>"></span>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        <?php endif; ?>
+    </div>
+    <ul class="legend">
+        <?php foreach ($statusRows as $row): ?>
+            <li>
+                <span class="dot <?= e($tone[$row['status_id']]) ?>"></span>
+                <span class="name"><?= e($row['nama_status']) ?></span>
+                <span class="count"><?= (int) $row['total'] ?></span>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</section>
+
+<?php if (($user['role'] === 'anggota' && $myTasks > 0) || $pendingApprovals > 0): ?>
+    <div class="callouts">
+        <?php if ($user['role'] === 'anggota' && $myTasks > 0): ?>
+            <a class="callout" href="/assign/index.php">
+                <span class="count"><?= $myTasks ?></span>
+                <span>
+                    <span class="label">Tugas aktif Anda</span><br>
+                    <span class="sub">Menunggu dikerjakan atau disubmit</span>
+                </span>
+                <span class="arrow" aria-hidden="true">→</span>
+            </a>
+        <?php endif; ?>
+        <?php if ($pendingApprovals > 0): ?>
+            <a class="callout" href="/approve/index.php">
+                <span class="count"><?= $pendingApprovals ?></span>
+                <span>
+                    <span class="label">Menunggu approval Anda</span><br>
+                    <span class="sub">Submisi di tahap persetujuan Anda</span>
+                </span>
+                <span class="arrow" aria-hidden="true">→</span>
+            </a>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>
 
 <div class="card mt16">
     <h2>COPM terbaru</h2>
@@ -106,7 +146,7 @@ require __DIR__ . '/../includes/header.php';
                         <td><?= e($p['nomor_project']) ?></td>
                         <td><a href="/request/show.php?id=<?= e($p['project_id']) ?>"><?= e($p['nama_proyek']) ?></a></td>
                         <td><?= e($p['nama_divisi']) ?></td>
-                        <td><?= e($p['deadline'] ?? '—') ?></td>
+                        <td class="nowrap"><?= e($p['deadline'] ?? '—') ?></td>
                         <td><?= status_badge($p['status_id'], $p['nama_status']) ?></td>
                     </tr>
                 <?php endforeach; ?>

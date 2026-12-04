@@ -160,7 +160,7 @@ require __DIR__ . '/../../includes/header.php';
                         <td><?= e($p['nama_divisi']) ?></td>
                         <td><?= e($p['nama_subdivisi'] ?? '—') ?></td>
                         <td><?= e($p['pic_kreatif'] ?? '—') ?></td>
-                        <td><?= e($p['tanggal_pengajuan']) ?><div class="muted small">deadline <?= e($p['deadline'] ?? '—') ?></div></td>
+                        <td class="nowrap"><?= e($p['tanggal_pengajuan']) ?><div class="muted small">deadline <?= e($p['deadline'] ?? '—') ?></div></td>
                         <td><?= e($p['pic_peminta'] ?? '—') ?></td>
                         <td><?= status_badge($p['status_id'], $p['nama_status']) ?></td>
                         <td class="small">

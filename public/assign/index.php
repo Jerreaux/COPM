@@ -81,7 +81,7 @@ require __DIR__ . '/../../includes/header.php';
                         <td><?= e($t['nama_unit']) ?></td>
                         <td class="num"><?= e($t['work_order'] ?? '—') ?></td>
                         <td><?= e($t['nama_pic'] ?? '—') ?></td>
-                        <td><?= e($t['deadline'] ?? '—') ?></td>
+                        <td class="nowrap"><?= e($t['deadline'] ?? '—') ?></td>
                         <td><?= status_badge($t['status_id'], $t['nama_status']) ?></td>
                         <td class="actions">
                             <?php if ($canSubmit): ?>

@@ -78,7 +78,7 @@ require __DIR__ . '/../../includes/header.php';
                         <td><?= e($row['nama_divisi']) ?></td>
                         <td class="num"><?= (int) $row['versi'] ?></td>
                         <td><?= e($row['submitter']) ?><div class="muted small"><?= e($row['submitted_at']) ?></div></td>
-                        <td><?= e($row['deadline'] ?? '—') ?></td>
+                        <td class="nowrap"><?= e($row['deadline'] ?? '—') ?></td>
                         <td><a class="btn small" href="/approve/decide.php?submisi=<?= (int) $row['submisi_id'] ?>">Tinjau</a></td>
                     </tr>
                 <?php endforeach; ?>

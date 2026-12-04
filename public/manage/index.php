@@ -64,7 +64,7 @@ require __DIR__ . '/../../includes/header.php';
                         <td><?= e($p['nomor_project']) ?></td>
                         <td><a href="/request/show.php?id=<?= e($p['project_id']) ?>"><?= e($p['nama_proyek']) ?></a></td>
                         <td><?= e($p['nama_divisi']) ?></td>
-                        <td><?= e($p['deadline'] ?? '—') ?></td>
+                        <td class="nowrap"><?= e($p['deadline'] ?? '—') ?></td>
                         <td><?= e($p['nama_subdivisi'] ?? 'Belum diambil') ?></td>
                         <td class="num"><?= (int) $p['unit_count'] ?></td>
                         <td><?= status_badge($p['status_id'], $p['nama_status']) ?></td>

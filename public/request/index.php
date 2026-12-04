@@ -108,7 +108,7 @@ require __DIR__ . '/../../includes/header.php';
                         </td>
                         <td><?= e($p['nama_divisi']) ?></td>
                         <td><?= e($p['nama_subdivisi'] ?? '—') ?></td>
-                        <td><?= e($p['deadline'] ?? '—') ?></td>
+                        <td class="nowrap"><?= e($p['deadline'] ?? '—') ?></td>
                         <td><?= status_badge($p['status_id'], $p['nama_status']) ?></td>
                         <td class="actions">
                             <?php if (can_edit_copm($user, $p)): ?>

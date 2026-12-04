@@ -3,3 +3,4 @@ config/config.php
 *.log
 .cloud-attachments/
 .freebuff/
+.impeccable/review/
