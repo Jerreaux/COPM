@@ -85,6 +85,40 @@ public/approve/   index.php, decide.php
 public/archive/   index.php
 ```
 
+## Deploy ke Dokploy
+
+Repo sudah menyertakan `Dockerfile` (PHP 8.4 Apache + `pdo_pgsql`, document root `public/`). Kredensial database dibaca dari environment variable, jadi `config/config.php` tidak diperlukan di server.
+
+1. **Buat database**: di Dokploy, buka Project → *Create Service* → **Database → PostgreSQL**. Catat *Internal Host*, port (5432), user, password, dan nama database.
+2. **Impor skema & seed**: aktifkan *External Port* pada database (misal 15432), lalu dari komputermu:
+
+   ```bash
+   export PGPASSWORD='password-dari-dokploy'
+   psql "host=<IP-VPS> port=15432 dbname=<db> user=<user>" -f database/schema.sql
+   psql "host=<IP-VPS> port=15432 dbname=<db> user=<user>" -f database/seed.sql
+   ```
+
+   `schema.sql` menghapus dan membuat ulang skema `kreatif`. Matikan kembali *External Port* setelah impor selesai.
+3. **Buat aplikasi**: *Create Service* → **Application** → hubungkan GitHub, pilih repo dan branch `main`.
+4. **Build**: *Build Type* = **Dockerfile**, *Dockerfile Path* = `Dockerfile`, *Docker Context Path* = `.`, dan port container **80**.
+5. **Environment** (tab Environment):
+
+   ```
+   DB_HOST=<internal host database>
+   DB_PORT=5432
+   DB_NAME=<nama database>
+   DB_USER=<user database>
+   DB_PASSWORD=<password database>
+   ```
+6. **Domain**: tab Domains → *Add Domain*, isi host (mis. `copm.domain.com`), *Container Port* `80`, aktifkan HTTPS dengan sertifikat Let's Encrypt. Arahkan DNS A record ke IP VPS.
+7. Klik **Deploy**, pantau tab *Deployments*, lalu buka domainnya.
+
+Catatan operasional:
+
+- Sesi login disimpan sebagai file di container. Aman untuk 1 replika; bila memakai lebih dari satu replika, perlu sticky session atau penyimpanan sesi bersama.
+- Ganti password seluruh akun contoh (`copm1234`) sebelum dipakai sungguhan.
+- Aplikasi berjalan pada port 80 tanpa TLS; HTTPS ditangani Traefik milik Dokploy.
+
 ## Catatan keamanan
 
 - Password disimpan dengan `password_hash` (bcrypt) dan diverifikasi dengan `password_verify`.

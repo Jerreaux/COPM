@@ -3,8 +3,36 @@ declare(strict_types=1);
 
 /**
  * Koneksi PDO PostgreSQL untuk Web COPM.
+ * Kredensial dibaca dari environment variable (DB_HOST, DB_PORT, DB_NAME, DB_USER,
+ * DB_PASSWORD) agar aman di container; bila kosong, dipakai config/config.php.
  * Error koneksi dicatat ke log server, tidak pernah ditampilkan ke pengguna.
  */
+function db_config(): array
+{
+    static $conf = null;
+    if (is_array($conf)) {
+        return $conf;
+    }
+
+    $configFile = __DIR__ . '/config.php';
+    $file = is_file($configFile) ? (array) require $configFile : [];
+
+    $env = static function (string $key, $default = null) {
+        $value = getenv($key);
+        return ($value === false || $value === '') ? $default : $value;
+    };
+
+    $conf = [
+        'host'     => (string) $env('DB_HOST', $file['host'] ?? '127.0.0.1'),
+        'port'     => (string) $env('DB_PORT', $file['port'] ?? '5432'),
+        'dbname'   => (string) $env('DB_NAME', $file['dbname'] ?? 'copm'),
+        'user'     => (string) $env('DB_USER', $file['user'] ?? 'postgres'),
+        'password' => (string) $env('DB_PASSWORD', $file['password'] ?? ''),
+    ];
+
+    return $conf;
+}
+
 function db(): PDO
 {
     static $pdo = null;
@@ -12,14 +40,12 @@ function db(): PDO
         return $pdo;
     }
 
-    $configFile = __DIR__ . '/config.php';
-    if (!is_file($configFile)) {
-        error_log('[COPM] config/config.php tidak ditemukan.');
+    $c = db_config();
+    if ($c['host'] === '' || $c['dbname'] === '') {
+        error_log('[COPM] Konfigurasi database belum tersedia.');
         http_response_code(500);
-        exit('Konfigurasi database belum tersedia. Salin config/config.example.php menjadi config/config.php.');
+        exit('Konfigurasi database belum tersedia. Isi environment variable DB_* atau config/config.php.');
     }
-
-    $c = require $configFile;
 
     try {
         $pdo = new PDO(

@@ -1,0 +1,11 @@
+.git
+.gitignore
+.DS_Store
+*.log
+config/config.php
+.cloud-attachments/
+.freebuff/
+.impeccable/
+.agents/
+.env
+.env.*
