@@ -38,31 +38,74 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     <title>Masuk · COPM Divisi Kreatif</title>
     <link rel="stylesheet" href="/assets/style.css">
 </head>
-<body>
-<div class="login-wrap">
-    <div class="login-card">
-        <div class="login-brand">COPM</div>
-        <h1>Masuk</h1>
-        <div class="sub">Web COPM Divisi Kreatif MPKMB IPB 63 × AGSN 2026</div>
-        <?php foreach ($errors as $err): ?>
-            <div class="alert error"><?= e($err) ?></div>
-        <?php endforeach; ?>
-        <?php foreach (take_flashes() as $flash): ?>
-            <div class="alert <?= e($flash['type']) ?>"><?= e($flash['message']) ?></div>
-        <?php endforeach; ?>
-        <form method="post" action="/login.php" class="stack">
-            <?= csrf_field() ?>
-            <div class="field">
-                <label for="username">Username</label>
-                <input type="text" id="username" name="username" value="<?= e($username) ?>" autocomplete="username" autofocus>
+<body class="auth">
+<main class="auth-shell">
+    <section class="auth-story">
+        <div class="auth-brand">
+            <span class="auth-mark">COPM</span>
+            <span class="auth-brand-text">Divisi Kreatif<br>MPKMB IPB 63 × AGSN 2026</span>
+        </div>
+
+        <div class="auth-story-body">
+            <h2>Setiap permintaan desain, satu jalur yang jelas.</h2>
+            <p class="auth-lede">Ajukan COPM, tugaskan unit kerja, lalu ikuti persetujuan lima tahap sampai hasilnya terpublikasi dan terarsip.</p>
+
+            <ol class="auth-path">
+                <li>
+                    <span class="node">1</span>
+                    <span class="step"><strong>Pengajuan</strong><em>COPM masuk dari divisi peminta</em></span>
+                </li>
+                <li>
+                    <span class="node">2</span>
+                    <span class="step"><strong>Pengerjaan</strong><em>Unit kerja dan PIC ditetapkan</em></span>
+                </li>
+                <li>
+                    <span class="node">3</span>
+                    <span class="step"><strong>Persetujuan</strong><em>Lima tahap berurutan, revisi bila ditolak</em></span>
+                </li>
+                <li>
+                    <span class="node">4</span>
+                    <span class="step"><strong>Publikasi &amp; arsip</strong><em>Tautan hasil dicatat per platform</em></span>
+                </li>
+            </ol>
+        </div>
+
+        <p class="auth-story-foot">Sistem internal Divisi Kreatif · 2026</p>
+    </section>
+
+    <section class="auth-panel">
+        <div class="auth-form">
+            <div class="auth-mobile-brand">
+                <span class="auth-mark">COPM</span>
+                <span class="auth-brand-text">Divisi Kreatif · MPKMB IPB 63 × AGSN 2026</span>
             </div>
-            <div class="field">
-                <label for="password">Password</label>
-                <input type="password" id="password" name="password" autocomplete="current-password">
-            </div>
-            <button type="submit" class="btn">Masuk</button>
-        </form>
-    </div>
-</div>
+
+            <h1>Masuk</h1>
+            <p class="auth-sub">Gunakan akun pengurus divisi untuk melanjutkan.</p>
+
+            <?php foreach ($errors as $err): ?>
+                <div class="alert error"><?= e($err) ?></div>
+            <?php endforeach; ?>
+            <?php foreach (take_flashes() as $flash): ?>
+                <div class="alert <?= e($flash['type']) ?>"><?= e($flash['message']) ?></div>
+            <?php endforeach; ?>
+
+            <form method="post" action="/login.php" class="auth-fields">
+                <?= csrf_field() ?>
+                <div class="field">
+                    <label for="username">Username</label>
+                    <input type="text" id="username" name="username" value="<?= e($username) ?>" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus>
+                </div>
+                <div class="field">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" autocomplete="current-password">
+                </div>
+                <button type="submit" class="btn auth-submit">Masuk</button>
+            </form>
+
+            <p class="auth-note">Akses hanya untuk pengurus Divisi Kreatif MPKMB IPB 63 × AGSN 2026.</p>
+        </div>
+    </section>
+</main>
 </body>
 </html>
