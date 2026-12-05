@@ -43,7 +43,7 @@ if ($allowedUnits) {
     $members = q(
         'SELECT uu.unit_id, u.user_id, u.username, pk.pic_kreatif_id, pk.nama_pic
            FROM user_unit uu
-           JOIN users u ON u.user_id = uu.user_id
+           JOIN ONLY users u ON u.user_id = uu.user_id
            JOIN pic_kreatif pk ON pk.pic_kreatif_id = u.pic_kreatif_id
           WHERE uu.unit_id IN (' . implode(',', $memberPlaceholders) . ')
           ORDER BY pk.nama_pic',

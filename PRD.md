@@ -161,7 +161,7 @@ Skema: `kreatif`. Seluruh PK/FK menggunakan ID string 10 karakter kecuali `submi
 
 ### 8.2 Akun & Penugasan Unit
 
-- **users** `(user_id PK, nama, username UNIQUE, password_hash, role CHECK (admin/anggota/peminta), pic_kreatif_id FK nullable, pic_peminta_id FK nullable, chk_user_pic)`
+- **users** `(user_id PK, nama, username UNIQUE, password_hash, pic_kreatif_id FK nullable, pic_peminta_id FK nullable, chk_user_pic)` — peran ditentukan dari subclass: `users_admin`, `users_peminta`, `users_anggota` (inheritance).
 - **user_unit** `(user_id FK, unit_id FK, PK(user_id,unit_id))` — anggota kreatif per unit (boleh >1 unit).
 
 ### 8.3 Proyek

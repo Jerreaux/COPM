@@ -19,7 +19,7 @@ $submisi = q(
                        WHERE pj.project_id = p.project_id), sd.nama_subdivisi) AS nama_subdivisi
        FROM submisi s
        JOIN proyek p ON p.project_id = s.project_id
-       JOIN users u ON u.user_id = s.submitted_by
+       JOIN ONLY users u ON u.user_id = s.submitted_by
        JOIN divisi_peminta d ON d.divisi_id = p.divisi_id
        JOIN subdivisi sd ON sd.subdivisi_id = p.subdivisi_id
       WHERE s.submisi_id = :id",

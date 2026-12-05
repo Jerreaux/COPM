@@ -106,8 +106,12 @@ function current_user(): ?array
     }
     $stmt = q(
         'SELECT u.*, pk.nama_pic AS pic_kreatif_nama, pp.nama_pic AS pic_peminta_nama,
-                d.nama_divisi
-           FROM users u
+                d.nama_divisi,
+                CASE WHEN EXISTS (SELECT 1 FROM users_admin a WHERE a.user_id = u.user_id) THEN \'admin\'
+                     WHEN EXISTS (SELECT 1 FROM users_peminta p WHERE p.user_id = u.user_id) THEN \'peminta\'
+                     WHEN EXISTS (SELECT 1 FROM users_anggota g WHERE g.user_id = u.user_id) THEN \'anggota\'
+                     ELSE NULL END AS role
+           FROM ONLY users u
            LEFT JOIN pic_kreatif pk  ON pk.pic_kreatif_id = u.pic_kreatif_id
            LEFT JOIN pic_peminta pp  ON pp.pic_peminta_id = u.pic_peminta_id
            LEFT JOIN divisi_peminta d ON d.divisi_id = pp.divisi_id
@@ -245,7 +249,7 @@ function needs_pic_approval(array $project): bool
         return false;
     }
     return (bool) q(
-        "SELECT 1 FROM users WHERE pic_peminta_id = :pic AND role = 'peminta' LIMIT 1",
+        "SELECT 1 FROM users_peminta WHERE pic_peminta_id = :pic LIMIT 1",
         ['pic' => $project['pic_peminta_id']]
     )->fetchColumn();
 }
@@ -286,7 +290,7 @@ function project_unit_submissions(string $projectId): array
         'SELECT su.*, uk.nama_unit, u.nama AS submitter
            FROM submisi_unit su
            JOIN unit_khusbang uk ON uk.unit_id = su.unit_id
-           JOIN users u ON u.user_id = su.submitted_by
+           JOIN ONLY users u ON u.user_id = su.submitted_by
           WHERE su.project_id = :id
           ORDER BY su.work_order',
         ['id' => $projectId]
@@ -363,7 +367,7 @@ function find_project(string $projectId): ?array
            LEFT JOIN pic_kreatif pk ON pk.pic_kreatif_id = p.pic_kreatif_id
            LEFT JOIN jenis_content jc ON jc.jenis_content_id = p.jenis_content_id
            LEFT JOIN subdivisi sd ON sd.subdivisi_id = p.subdivisi_id
-           LEFT JOIN users cu ON cu.user_id = p.created_by
+           LEFT JOIN ONLY users cu ON cu.user_id = p.created_by
           WHERE p.project_id = :id',
         ['id' => $projectId]
     );
@@ -418,9 +422,9 @@ function project_submissions(string $projectId): array
     return q(
         'SELECT s.*, u.nama AS submitter, a.nama AS approver, aa.nama AS admin_approver
            FROM submisi s
-           JOIN users u ON u.user_id = s.submitted_by
-           LEFT JOIN users a ON a.user_id = s.approver_id
-           LEFT JOIN users aa ON aa.user_id = s.admin_id
+           JOIN ONLY users u ON u.user_id = s.submitted_by
+           LEFT JOIN ONLY users a ON a.user_id = s.approver_id
+           LEFT JOIN ONLY users aa ON aa.user_id = s.admin_id
           WHERE s.project_id = :id
           ORDER BY s.versi DESC',
         ['id' => $projectId]

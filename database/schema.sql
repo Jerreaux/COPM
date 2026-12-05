@@ -59,15 +59,36 @@ CREATE TABLE users (
     nama            VARCHAR(100) NOT NULL,
     username        VARCHAR(50)  NOT NULL UNIQUE,
     password_hash   VARCHAR(255) NOT NULL,
-    role            VARCHAR(20)  NOT NULL CHECK (role IN ('admin', 'anggota', 'peminta')),
     pic_kreatif_id  VARCHAR(10) REFERENCES pic_kreatif(pic_kreatif_id),
     pic_peminta_id  VARCHAR(10) REFERENCES pic_peminta(pic_peminta_id),
     CONSTRAINT chk_user_pic CHECK (
-        (role = 'admin'   AND pic_kreatif_id IS NULL AND pic_peminta_id IS NULL)
-     OR (role = 'anggota' AND pic_kreatif_id IS NOT NULL AND pic_peminta_id IS NULL)
-     OR (role = 'peminta' AND pic_peminta_id IS NOT NULL AND pic_kreatif_id IS NULL)
+        (pic_kreatif_id IS NULL AND pic_peminta_id IS NULL)
+     OR (pic_kreatif_id IS NOT NULL AND pic_peminta_id IS NULL)
+     OR (pic_peminta_id IS NOT NULL AND pic_kreatif_id IS NULL)
     )
 );
+
+-- Subclass akun berdasarkan peran (inheritance). Peran ditentukan dari
+-- keanggotaan tabel subclass, bukan kolom role.
+CREATE TABLE users_admin () INHERITS (users);
+ALTER TABLE users_admin ADD CONSTRAINT users_admin_pkey PRIMARY KEY (user_id);
+
+CREATE TABLE users_peminta () INHERITS (users);
+ALTER TABLE users_peminta ADD CONSTRAINT users_peminta_pkey PRIMARY KEY (user_id);
+
+CREATE TABLE users_anggota () INHERITS (users);
+ALTER TABLE users_anggota ADD CONSTRAINT users_anggota_pkey PRIMARY KEY (user_id);
+
+-- Subclass akun berdasarkan peran (inheritance). Tidak menambah kolom baru;
+-- peran ditentukan dari keanggotaan tabel subclass.
+CREATE TABLE users_admin () INHERITS (users);
+ALTER TABLE users_admin ADD CONSTRAINT users_admin_pkey PRIMARY KEY (user_id);
+
+CREATE TABLE users_peminta () INHERITS (users);
+ALTER TABLE users_peminta ADD CONSTRAINT users_peminta_pkey PRIMARY KEY (user_id);
+
+CREATE TABLE users_anggota () INHERITS (users);
+ALTER TABLE users_anggota ADD CONSTRAINT users_anggota_pkey PRIMARY KEY (user_id);
 
 -- ---------------------------------------------------------------- proyek
 -- Anggota kreatif yang tergabung pada tiap unit khusbang. Satu anggota

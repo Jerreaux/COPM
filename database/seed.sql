@@ -121,53 +121,66 @@ INSERT INTO social_media (social_media_id, nama_social_media) VALUES
   ('SM004', 'YouTube'),
   ('SM005', 'Twitter (X)');
 
-INSERT INTO users (user_id, nama, username, password_hash, role, pic_kreatif_id, pic_peminta_id) VALUES
-  ('U001', 'Syakila', 'admin', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'admin', NULL, NULL),
-  ('U019', 'Zahra Asri Adristi', 'zahra', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC014', NULL),
-  ('U020', 'Alika Maharani Perdika', 'alika', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC015', NULL),
-  ('U021', 'Puspa Naylasari', 'puspa', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC016', NULL),
-  ('U022', 'Muh Ravy Catrapraja', 'ravy', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC017', NULL),
-  ('U023', 'Khoirunisa Fitri', 'khoirunisa', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC018', NULL),
-  ('U024', 'Irvalinka Sandrina Zafiera Sashikirani', 'irvalinka', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC003', NULL),
-  ('U025', 'Sufiah Latifah', 'sufiah', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC019', NULL),
-  ('U026', 'Early Savira Maharani', 'early', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC020', NULL),
-  ('U027', 'Cikal Azzahra Farahdiba', 'cikal', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC021', NULL),
-  ('U028', 'Kaisya Salsabila Widiyameka', 'kaisya', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC022', NULL),
-  ('U029', 'Zuhra Nurhafiza Fairus', 'zuhra', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC023', NULL),
-  ('U030', 'Gibran Ramadhan Nur Ahyar', 'gibran', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC024', NULL),
-  ('U031', 'Anastasya Dwi Ediyanti', 'anastasya', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC004', NULL),
-  ('U032', 'Alya Sami Humaira', 'alya', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC025', NULL),
-  ('U033', 'Daffa Nasywan', 'daffa2', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC002', NULL),
-  ('U034', 'Najwa Nurfa''izah', 'najwa', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC026', NULL),
-  ('U035', 'Aisyah Apri Lestari', 'aisyah', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC027', NULL),
-  ('U036', 'Muhamad Abdus Sattar', 'muhamad', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC028', NULL),
-  ('U037', 'Umar Sadaad', 'umar', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC029', NULL),
-  ('U038', 'Jibril Hakeem Rosananta', 'jibril', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC009', NULL),
-  ('U039', 'Salman Maliki', 'salman', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC008', NULL),
-  ('U040', 'Billal Aidan Nehan', 'billal', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC012', NULL),
-  ('U041', 'I Made Arjuna Raja Nararya Subirman', 'arjuna', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC030', NULL),
-  ('U042', 'Fathan Athallah Ramadhan', 'fathan', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC007', NULL),
-  ('U043', 'Muhammad Fauzan Abdillah', 'muhammad', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC011', NULL),
-  ('U044', 'Farhan Ibrahim Budiarto', 'farhan', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC010', NULL),
-  ('U045', 'Muhammad Diva Hasan Hariri', 'muhammad2', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC031', NULL),
-  ('U046', 'Muhammad Aqil Hafizh', 'muhammad3', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC032', NULL),
-  ('U047', 'Ghealatik Biru Putri Nayla Mahyulan', 'ghealatik', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC033', NULL),
-  ('U048', 'Namira Adistri', 'namira', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC034', NULL),
-  ('U049', 'Riadi Suprialma', 'riadi', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC035', NULL),
-  ('U050', 'Reihan Juliandra Putra', 'reihan', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC036', NULL),
-  ('U051', 'Najwa Cahya Ramadhan', 'najwa2', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC037', NULL),
-  ('U052', 'Faqiha Mufidah Mahfud', 'faqiha', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC038', NULL),
-  ('U053', 'Kaylila Hana Ameera', 'kaylila', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC039', NULL),
-  ('U054', 'Muhamad Aenal Muttaqin', 'muhamad2', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC040', NULL),
-  ('U055', 'Putri Al Rizka', 'putri', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC041', NULL),
-  ('U056', 'Fayza Noor Salsabilla', 'fayza', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC042', NULL),
-  ('U057', 'Amira Hasna Dzahirah', 'amira', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'anggota', 'PC043', NULL),
-  ('U014', 'Faiz Muhammad Tsaqif Althaf', 'faiz', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'peminta', NULL, 'PR015'),
-  ('U015', 'Trifena Sayna', 'trifena', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'peminta', NULL, 'PR014'),
-  ('U016', 'Nur Salsa Safitri', 'salsa', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'peminta', NULL, 'PR011'),
-  ('U017', 'Jonathan Hizkia Moonik', 'jonathan', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'peminta', NULL, 'PR012'),
-  ('U018', 'Daffa Anantha', 'daffa', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'peminta', NULL, 'PR022'),
-  ('U058', 'Rafa Nehru', 'rafa', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'peminta', NULL, 'PR023');
+INSERT INTO users (user_id, nama, username, password_hash, pic_kreatif_id, pic_peminta_id) VALUES
+  ('U001', 'Syakila', 'admin', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', NULL, NULL),
+  ('U019', 'Zahra Asri Adristi', 'zahra', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC014', NULL),
+  ('U020', 'Alika Maharani Perdika', 'alika', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC015', NULL),
+  ('U021', 'Puspa Naylasari', 'puspa', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC016', NULL),
+  ('U022', 'Muh Ravy Catrapraja', 'ravy', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC017', NULL),
+  ('U023', 'Khoirunisa Fitri', 'khoirunisa', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC018', NULL),
+  ('U024', 'Irvalinka Sandrina Zafiera Sashikirani', 'irvalinka', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC003', NULL),
+  ('U025', 'Sufiah Latifah', 'sufiah', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC019', NULL),
+  ('U026', 'Early Savira Maharani', 'early', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC020', NULL),
+  ('U027', 'Cikal Azzahra Farahdiba', 'cikal', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC021', NULL),
+  ('U028', 'Kaisya Salsabila Widiyameka', 'kaisya', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC022', NULL),
+  ('U029', 'Zuhra Nurhafiza Fairus', 'zuhra', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC023', NULL),
+  ('U030', 'Gibran Ramadhan Nur Ahyar', 'gibran', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC024', NULL),
+  ('U031', 'Anastasya Dwi Ediyanti', 'anastasya', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC004', NULL),
+  ('U032', 'Alya Sami Humaira', 'alya', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC025', NULL),
+  ('U033', 'Daffa Nasywan', 'daffa2', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC002', NULL),
+  ('U034', 'Najwa Nurfa''izah', 'najwa', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC026', NULL),
+  ('U035', 'Aisyah Apri Lestari', 'aisyah', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC027', NULL),
+  ('U036', 'Muhamad Abdus Sattar', 'muhamad', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC028', NULL),
+  ('U037', 'Umar Sadaad', 'umar', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC029', NULL),
+  ('U038', 'Jibril Hakeem Rosananta', 'jibril', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC009', NULL),
+  ('U039', 'Salman Maliki', 'salman', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC008', NULL),
+  ('U040', 'Billal Aidan Nehan', 'billal', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC012', NULL),
+  ('U041', 'I Made Arjuna Raja Nararya Subirman', 'arjuna', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC030', NULL),
+  ('U042', 'Fathan Athallah Ramadhan', 'fathan', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC007', NULL),
+  ('U043', 'Muhammad Fauzan Abdillah', 'muhammad', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC011', NULL),
+  ('U044', 'Farhan Ibrahim Budiarto', 'farhan', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC010', NULL),
+  ('U045', 'Muhammad Diva Hasan Hariri', 'muhammad2', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC031', NULL),
+  ('U046', 'Muhammad Aqil Hafizh', 'muhammad3', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC032', NULL),
+  ('U047', 'Ghealatik Biru Putri Nayla Mahyulan', 'ghealatik', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC033', NULL),
+  ('U048', 'Namira Adistri', 'namira', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC034', NULL),
+  ('U049', 'Riadi Suprialma', 'riadi', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC035', NULL),
+  ('U050', 'Reihan Juliandra Putra', 'reihan', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC036', NULL),
+  ('U051', 'Najwa Cahya Ramadhan', 'najwa2', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC037', NULL),
+  ('U052', 'Faqiha Mufidah Mahfud', 'faqiha', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC038', NULL),
+  ('U053', 'Kaylila Hana Ameera', 'kaylila', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC039', NULL),
+  ('U054', 'Muhamad Aenal Muttaqin', 'muhamad2', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC040', NULL),
+  ('U055', 'Putri Al Rizka', 'putri', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC041', NULL),
+  ('U056', 'Fayza Noor Salsabilla', 'fayza', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC042', NULL),
+  ('U057', 'Amira Hasna Dzahirah', 'amira', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', 'PC043', NULL),
+  ('U014', 'Faiz Muhammad Tsaqif Althaf', 'faiz', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', NULL, 'PR015'),
+  ('U015', 'Trifena Sayna', 'trifena', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', NULL, 'PR014'),
+  ('U016', 'Nur Salsa Safitri', 'salsa', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', NULL, 'PR011'),
+  ('U017', 'Jonathan Hizkia Moonik', 'jonathan', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', NULL, 'PR012'),
+  ('U018', 'Daffa Anantha', 'daffa', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', NULL, 'PR022'),
+  ('U058', 'Rafa Nehru', 'rafa', '$2y$12$JupYFzzkde.gtLpC5UY/uu/hIllGs5qCXYHnMX18xl3b/f55C3Qli', NULL, 'PR023');
+
+INSERT INTO users_admin (user_id, nama, username, password_hash, pic_kreatif_id, pic_peminta_id)
+  SELECT user_id, nama, username, password_hash, pic_kreatif_id, pic_peminta_id
+  FROM users WHERE pic_kreatif_id IS NULL AND pic_peminta_id IS NULL;
+
+INSERT INTO users_peminta (user_id, nama, username, password_hash, pic_kreatif_id, pic_peminta_id)
+  SELECT user_id, nama, username, password_hash, pic_kreatif_id, pic_peminta_id
+  FROM users WHERE pic_peminta_id IS NOT NULL;
+
+INSERT INTO users_anggota (user_id, nama, username, password_hash, pic_kreatif_id, pic_peminta_id)
+  SELECT user_id, nama, username, password_hash, pic_kreatif_id, pic_peminta_id
+  FROM users WHERE pic_kreatif_id IS NOT NULL;
+
 
 -- Keanggotaan unit: PIC sebuah unit hanya boleh dipilih dari anggota unit itu.
 INSERT INTO user_unit (user_id, unit_id) VALUES

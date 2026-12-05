@@ -34,7 +34,7 @@ $queue = q(
        JOIN LATERAL (
             SELECT * FROM submisi s WHERE s.project_id = p.project_id ORDER BY s.versi DESC LIMIT 1
        ) l ON TRUE
-       JOIN users u ON u.user_id = l.submitted_by
+       JOIN ONLY users u ON u.user_id = l.submitted_by
       WHERE p.status_id = 'ST003' AND l.keputusan IS NULL
         $queueScope
       ORDER BY l.submitted_at ASC",
@@ -46,7 +46,7 @@ $history = q(
             u.nama AS approver, p.nomor_project, p.nama_proyek
        FROM submisi s
        JOIN proyek p ON p.project_id = s.project_id
-       JOIN users u ON u.user_id = s.approver_id
+       JOIN ONLY users u ON u.user_id = s.approver_id
       WHERE s.keputusan IS NOT NULL
         $historyScope
       ORDER BY s.decided_at DESC
@@ -62,7 +62,7 @@ $forwarded = $user['role'] === 'admin' ? q(
        JOIN LATERAL (
             SELECT * FROM submisi s WHERE s.project_id = p.project_id ORDER BY s.versi DESC LIMIT 1
        ) l ON TRUE
-       JOIN users u ON u.user_id = l.admin_id
+       JOIN ONLY users u ON u.user_id = l.admin_id
        LEFT JOIN pic_peminta pp ON pp.pic_peminta_id = p.pic_peminta_id
       WHERE p.status_id = 'ST003' AND l.keputusan IS NULL AND l.admin_decided_at IS NOT NULL
       ORDER BY l.admin_decided_at ASC"

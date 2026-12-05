@@ -17,7 +17,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     if ($username === '' || $password === '') {
         $errors[] = 'Username dan password wajib diisi.';
     } else {
-        $stmt = q('SELECT user_id, password_hash FROM users WHERE username = :u', ['u' => $username]);
+        $stmt = q('SELECT user_id, password_hash FROM ONLY users WHERE username = :u', ['u' => $username]);
         $row = $stmt->fetch();
         if ($row && password_verify($password, $row['password_hash'])) {
             session_regenerate_id(true);
