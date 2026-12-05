@@ -48,7 +48,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
         <div class="auth-story-body">
             <h2>Setiap permintaan desain, satu jalur yang jelas.</h2>
-            <p class="auth-lede">Ajukan COPM, tugaskan unit kerja, lalu ikuti persetujuan lima tahap sampai hasilnya terpublikasi dan terarsip.</p>
+            <p class="auth-lede">Ajukan COPM, tugaskan unit kerja, lalu satu keputusan persetujuan sampai hasilnya terpublikasi dan terarsip.</p>
 
             <ol class="auth-path">
                 <li>
@@ -57,11 +57,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 </li>
                 <li>
                     <span class="node">2</span>
-                    <span class="step"><strong>Pengerjaan</strong><em>Unit kerja dan PIC ditetapkan</em></span>
+                    <span class="step"><strong>Pengerjaan</strong><em>Unit kerja dan PIC ditetapkan admin</em></span>
                 </li>
                 <li>
                     <span class="node">3</span>
-                    <span class="step"><strong>Persetujuan</strong><em>Lima tahap berurutan, revisi bila ditolak</em></span>
+                    <span class="step"><strong>Persetujuan</strong><em>Peminta memilih Terima atau Revisi</em></span>
                 </li>
                 <li>
                     <span class="node">4</span>

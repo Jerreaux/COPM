@@ -4,3 +4,4 @@ config/config.php
 .cloud-attachments/
 .freebuff/
 .impeccable/review/
+database/backups/

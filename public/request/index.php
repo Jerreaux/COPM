@@ -27,16 +27,21 @@ if ($filters['q'] !== '') {
 }
 
 $projects = q(
-    'SELECT p.*, st.nama_status, d.nama_divisi, pp.nama_pic AS pic_peminta,
-            pk.nama_pic AS pic_kreatif, sd.nama_subdivisi
+    "SELECT p.*, st.nama_status, d.nama_divisi, pp.nama_pic AS pic_peminta,
+            pk.nama_pic AS pic_kreatif, sd.nama_subdivisi,
+            (SELECT string_agg(sd2.nama_subdivisi, ', ' ORDER BY sd2.nama_subdivisi)
+               FROM proyek_jenis pj
+               JOIN jenis_content jc2 ON jc2.jenis_content_id = pj.jenis_content_id
+               JOIN subdivisi sd2 ON sd2.subdivisi_id = jc2.subdivisi_id
+              WHERE pj.project_id = p.project_id) AS subdivisi_list
        FROM proyek p
        JOIN status_proyek st ON st.status_id = p.status_id
        JOIN divisi_peminta d ON d.divisi_id = p.divisi_id
        LEFT JOIN pic_peminta pp ON pp.pic_peminta_id = p.pic_peminta_id
        LEFT JOIN pic_kreatif pk ON pk.pic_kreatif_id = p.pic_kreatif_id
        LEFT JOIN subdivisi sd ON sd.subdivisi_id = p.subdivisi_id
-      WHERE ' . implode(' AND ', $sqlWhere) . '
-      ORDER BY p.tanggal_pengajuan DESC, p.project_id DESC',
+      WHERE " . implode(' AND ', $sqlWhere) . "
+      ORDER BY p.tanggal_pengajuan DESC, p.project_id DESC",
     $params
 )->fetchAll();
 
@@ -107,13 +112,16 @@ require __DIR__ . '/../../includes/header.php';
                             <div class="muted small">Pengajuan <?= e($p['tanggal_pengajuan']) ?></div>
                         </td>
                         <td><?= e($p['nama_divisi']) ?></td>
-                        <td><?= e($p['nama_subdivisi'] ?? '—') ?></td>
+                        <td><?= e($p['subdivisi_list'] ?: ($p['nama_subdivisi'] ?? '—')) ?></td>
                         <td class="nowrap"><?= e($p['deadline'] ?? '—') ?></td>
                         <td><?= status_badge($p['status_id'], $p['nama_status']) ?></td>
                         <td class="actions">
-                            <?php if (can_edit_copm($user, $p)): ?>
-                                <a class="btn small secondary" href="/request/edit.php?id=<?= e($p['project_id']) ?>">Ubah</a>
-                                <a class="btn small danger" href="/request/delete.php?id=<?= e($p['project_id']) ?>">Hapus</a>
+                            <?php if (can_accept_copm($user, $p)): ?>
+                                <form method="post" action="/request/accept.php?id=<?= e($p['project_id']) ?>" style="display:flex;gap:6px;margin:0">
+                                    <?= csrf_field() ?>
+                                    <button type="submit" name="keputusan" value="accept" class="btn small">Accept</button>
+                                    <button type="submit" name="keputusan" value="reject" class="btn small danger" onclick="return confirm('Tolak COPM ini? COPM yang ditolak tidak masuk Manage.');">Reject</button>
+                                </form>
                             <?php else: ?>
                                 <span class="muted small">—</span>
                             <?php endif; ?>

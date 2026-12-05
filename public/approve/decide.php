@@ -2,30 +2,34 @@
 declare(strict_types=1);
 require_once __DIR__ . '/../../includes/auth.php';
 
-$user = require_role(['ketua_subdiv', 'ketua_kreatif', 'divisi_peminta', 'wakorum', 'korum']);
+$user = require_role(['peminta', 'admin']);
 $submisiId = (int) ($_GET['submisi'] ?? 0);
 if ($submisiId <= 0) {
     not_found('Submisi tidak ditemukan.');
 }
 
 $submisi = q(
-    'SELECT s.*, u.nama AS submitter,
-            p.nomor_project, p.nama_proyek, p.status_id, p.divisi_id, p.subdivisi_id, p.deadline,
-            d.nama_divisi, sd.nama_subdivisi
+    "SELECT s.*, u.nama AS submitter,
+            p.nomor_project, p.nama_proyek, p.status_id, p.pic_peminta_id, p.deadline,
+            d.nama_divisi,
+            COALESCE((SELECT string_agg(sd2.nama_subdivisi, ', ' ORDER BY sd2.nama_subdivisi)
+                        FROM proyek_jenis pj
+                        JOIN jenis_content jc2 ON jc2.jenis_content_id = pj.jenis_content_id
+                        JOIN subdivisi sd2 ON sd2.subdivisi_id = jc2.subdivisi_id
+                       WHERE pj.project_id = p.project_id), sd.nama_subdivisi) AS nama_subdivisi
        FROM submisi s
        JOIN proyek p ON p.project_id = s.project_id
        JOIN users u ON u.user_id = s.submitted_by
        JOIN divisi_peminta d ON d.divisi_id = p.divisi_id
-       LEFT JOIN subdivisi sd ON sd.subdivisi_id = p.subdivisi_id
-      WHERE s.submisi_id = :id',
+       JOIN subdivisi sd ON sd.subdivisi_id = p.subdivisi_id
+      WHERE s.submisi_id = :id",
     ['id' => $submisiId]
 )->fetch();
 if (!$submisi) {
     not_found('Submisi tidak ditemukan.');
 }
 $project = find_project($submisi['project_id']);
-$step = approval_step_for_user($user, $project);
-if ($step === null) {
+if (!can_approve_copm($user, $project)) {
     forbidden('Anda bukan approver untuk COPM ini.');
 }
 
@@ -33,28 +37,24 @@ $latestVersion = (int) q(
     'SELECT MAX(versi) FROM submisi WHERE project_id = :pid',
     ['pid' => $project['project_id']]
 )->fetchColumn();
-$approvals = q(
-    'SELECT a.*, u.nama AS approver FROM approval a JOIN users u ON u.user_id = a.approver_id
-      WHERE a.submisi_id = :sid ORDER BY a.step',
-    ['sid' => $submisiId]
-)->fetchAll();
-$approvedCount = count(array_filter($approvals, static fn ($a) => $a['decision'] === 'approved'));
-$alreadyDecided = false;
-foreach ($approvals as $a) {
-    if ((int) $a['step'] === $step) {
-        $alreadyDecided = true;
-    }
-}
+
+// Approval dua tahap: tahap 1 admin, tahap 2 PIC peminta. Bila PIC peminta-nya
+// admin/tanpa akun peminta, keputusan admin langsung final (1 tahap).
+$needsPic = needs_pic_approval($project);
+$adminApproved = $submisi['admin_decided_at'] !== null;
+$isForwardStage = $user['role'] === 'admin' && $needsPic && !$adminApproved;
 
 $blocked = null;
-if ($project['status_id'] !== 'ST006') {
-    $blocked = 'COPM tidak berada pada status In review.';
+if ($project['status_id'] !== 'ST003') {
+    $blocked = 'COPM tidak berada pada status In progress.';
 } elseif ((int) $submisi['versi'] !== $latestVersion) {
     $blocked = 'Submisi ini bukan versi terbaru.';
-} elseif ($alreadyDecided) {
-    $blocked = 'Anda sudah memberi keputusan pada tahap ini.';
-} elseif ($approvedCount !== $step - 1) {
-    $blocked = 'Tahap sebelumnya belum disetujui.';
+} elseif ($submisi['keputusan'] !== null) {
+    $blocked = 'Submisi ini sudah diputuskan.';
+} elseif ($user['role'] === 'admin' && $needsPic && $adminApproved) {
+    $blocked = 'Tahap 1 (admin) sudah disetujui. Menunggu keputusan PIC peminta.';
+} elseif ($user['role'] === 'peminta' && $needsPic && !$adminApproved) {
+    $blocked = 'Menunggu persetujuan admin (tahap 1) sebelum PIC peminta memutuskan.';
 }
 
 $errors = $blocked ? [$blocked] : [];
@@ -69,7 +69,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         $errors[] = 'Keputusan tidak valid.';
     }
     if ($decision === 'rejected' && $note === '') {
-        $errors[] = 'Catatan wajib diisi saat menolak.';
+        $errors[] = 'Catatan wajib diisi saat meminta revisi.';
     }
     if (mb_strlen($note) > 2000) {
         $errors[] = 'Catatan maksimal 2000 karakter.';
@@ -83,50 +83,60 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 'SELECT status_id FROM proyek WHERE project_id = :id FOR UPDATE',
                 ['id' => $project['project_id']]
             )->fetch();
-            if (!$lock || $lock['status_id'] !== 'ST006') {
+            if (!$lock || $lock['status_id'] !== 'ST003') {
                 throw new RuntimeException('Status COPM sudah berubah. Muat ulang halaman.');
             }
-            $existing = q(
-                'SELECT 1 FROM approval WHERE submisi_id = :sid AND step = :step',
-                ['sid' => $submisiId, 'step' => $step]
-            )->fetchColumn();
-            if ($existing) {
-                throw new RuntimeException('Tahap ini sudah diputuskan.');
-            }
-            $done = (int) q(
-                "SELECT COUNT(*) FROM approval WHERE submisi_id = :sid AND decision = 'approved'",
+            $pending = q(
+                'SELECT admin_decided_at FROM submisi
+                  WHERE submisi_id = :sid AND keputusan IS NULL FOR UPDATE',
                 ['sid' => $submisiId]
-            )->fetchColumn();
-            if ($done !== $step - 1) {
-                throw new RuntimeException('Tahap sebelumnya belum disetujui.');
+            )->fetch();
+            if (!$pending) {
+                throw new RuntimeException('Submisi ini sudah diputuskan.');
+            }
+            if ($user['role'] === 'admin' && $needsPic && $decision === 'approved' && $pending['admin_decided_at'] === null) {
+                // Tahap 1: admin menyetujui, submisi diteruskan ke PIC peminta.
+                q(
+                    'UPDATE submisi SET admin_id = :uid, admin_decided_at = NOW() WHERE submisi_id = :sid',
+                    ['uid' => $user['user_id'], 'sid' => $submisiId]
+                );
+                $pdo->commit();
+                flash('success', 'Disetujui tahap 1 (admin). Menunggu keputusan PIC peminta.');
+                redirect('/approve/index.php');
+            }
+            if ($user['role'] === 'peminta' && $needsPic && $pending['admin_decided_at'] === null) {
+                throw new RuntimeException('Menunggu persetujuan admin (tahap 1).');
+            }
+            if ($user['role'] === 'admin' && $needsPic && $pending['admin_decided_at'] !== null) {
+                throw new RuntimeException('Tahap admin sudah selesai; menunggu keputusan PIC peminta.');
             }
 
             q(
-                'INSERT INTO approval (submisi_id, step, approver_id, decision, note)
-                 VALUES (:sid, :step, :uid, :decision, :note)',
+                "UPDATE submisi
+                    SET keputusan = :keputusan, catatan = :catatan,
+                        approver_id = :uid, decided_at = NOW()
+                  WHERE submisi_id = :sid",
                 [
-                    'sid' => $submisiId,
-                    'step' => $step,
-                    'uid' => $user['user_id'],
-                    'decision' => $decision,
-                    'note' => $note !== '' ? $note : null,
+                    'keputusan' => $decision,
+                    'catatan'   => $note !== '' ? $note : null,
+                    'uid'       => $user['user_id'],
+                    'sid'       => $submisiId,
                 ]
             );
 
             if ($decision === 'rejected') {
+                // Ronde baru: semua unit mengerjakan dan submit ulang dari urutan pertama.
+                q('DELETE FROM submisi_unit WHERE project_id = :id', ['id' => $project['project_id']]);
                 q("UPDATE proyek SET status_id = 'ST005' WHERE project_id = :id", ['id' => $project['project_id']]);
                 $pdo->commit();
-                flash('success', 'COPM ditolak dan dikembalikan untuk revisi.');
-            } elseif ($step === 5) {
+                flash('success', 'COPM dikembalikan ke anggota untuk revisi.');
+            } else {
                 q(
                     "UPDATE proyek SET status_id = 'ST001', drive_hasil_copm = :hasil WHERE project_id = :id",
                     ['hasil' => $submisi['drive_link'], 'id' => $project['project_id']]
                 );
                 $pdo->commit();
-                flash('success', 'COPM disetujui penuh dan masuk Archive.');
-            } else {
-                $pdo->commit();
-                flash('success', 'Tahap ' . $step . ' disetujui, diteruskan ke tahap ' . ($step + 1) . '.');
+                flash('success', 'COPM diterima dan masuk Archive.');
             }
             redirect('/approve/index.php');
         } catch (Throwable $e) {
@@ -152,48 +162,29 @@ require __DIR__ . '/../../includes/header.php';
         <h2 style="margin:4px 0 14px"><?= e($project['nama_proyek']) ?></h2>
         <ul class="meta">
             <li><span class="k">Divisi peminta</span><span class="v"><?= e($project['nama_divisi']) ?></span></li>
-            <li><span class="k">Sub divisi</span><span class="v"><?= e($project['nama_subdivisi'] ?? '—') ?></span></li>
+            <li><span class="k">Subdivisi</span><span class="v"><?= e($project['nama_subdivisi']) ?></span></li>
             <li><span class="k">Deadline</span><span class="v"><?= e($project['deadline'] ?? '—') ?></span></li>
             <li><span class="k">Submit oleh</span><span class="v"><?= e($submisi['submitter']) ?></span></li>
             <li><span class="k">Waktu submit</span><span class="v"><?= e($submisi['submitted_at']) ?></span></li>
+            <li><span class="k">Tahap approval</span><span class="v"><?= $needsPic
+                ? ($adminApproved ? 'Tahap 2 dari 2 — PIC peminta' : 'Tahap 1 dari 2 — admin')
+                : '1 tahap — admin' ?></span></li>
         </ul>
         <p style="margin-top:16px">Link hasil:
             <a href="<?= e($submisi['drive_link']) ?>" target="_blank" rel="noopener"><?= e($submisi['drive_link']) ?></a>
         </p>
         <p><a class="btn small secondary" href="/request/show.php?id=<?= e($project['project_id']) ?>">Lihat detail COPM</a></p>
 
-        <h3>Riwayat tahap</h3>
-        <ul class="timeline">
-            <?php for ($i = 1; $i <= 5; $i++): ?>
-                <?php
-                $found = null;
-                foreach ($approvals as $a) {
-                    if ((int) $a['step'] === $i) {
-                        $found = $a;
-                        break;
-                    }
-                }
-                ?>
-                <li>
-                    <span class="stepnum"><?= $i ?></span>
-                    <div>
-                        <strong><?= e(STEP_LABELS[$i]) ?></strong>
-                        <?php if ($found): ?>
-                            <?= $found['decision'] === 'approved' ? '<span class="badge done">Disetujui</span>' : '<span class="badge rejected">Ditolak</span>' ?>
-                            <div class="muted small"><?= e($found['approver']) ?> · <?= e($found['decided_at']) ?></div>
-                            <?php if ($found['note']): ?><div class="small">Catatan: <?= e($found['note']) ?></div><?php endif; ?>
-                        <?php else: ?>
-                            <span class="muted">— menunggu</span>
-                        <?php endif; ?>
-                    </div>
-                </li>
-            <?php endfor; ?>
-        </ul>
+        <?php if ($project['status_id'] === 'ST005'): ?>
+            <div class="alert info">COPM pernah dikembalikan untuk revisi. Submisi ini adalah versi revisi.</div>
+        <?php endif; ?>
     </div>
 
     <div class="card">
-        <h2 class="mt0">Keputusan Anda · tahap <?= $step ?></h2>
-        <p class="muted small"><?= e(STEP_LABELS[$step]) ?></p>
+        <h2 class="mt0">Keputusan Anda</h2>
+        <p class="muted small"><?= $isForwardStage
+            ? 'Terima berarti submisi diteruskan ke PIC peminta untuk keputusan akhir. Revisi mengembalikan COPM ke anggota, dan semua unit submit ulang dari urutan pertama.'
+            : 'Terima berarti proyek Done. Revisi mengembalikan COPM ke anggota, dan semua unit submit ulang dari urutan pertama.' ?></p>
         <?php if ($blocked): ?>
             <div class="alert info"><?= e($blocked) ?></div>
         <?php endif; ?>
@@ -201,11 +192,11 @@ require __DIR__ . '/../../includes/header.php';
             <?= csrf_field() ?>
             <div class="field">
                 <label for="note">Catatan</label>
-                <textarea id="note" name="note" maxlength="2000" placeholder="Wajib diisi jika menolak"><?= e($note) ?></textarea>
+                <textarea id="note" name="note" maxlength="2000" placeholder="Wajib diisi jika meminta revisi"><?= e($note) ?></textarea>
             </div>
             <div class="form-actions" style="margin-top:0">
-                <button type="submit" name="decision" value="approved" class="btn" <?= $blocked ? 'disabled' : '' ?>>Setujui</button>
-                <button type="submit" name="decision" value="rejected" class="btn danger" <?= $blocked ? 'disabled' : '' ?>>Tolak</button>
+                <button type="submit" name="decision" value="approved" class="btn" <?= $blocked ? 'disabled' : '' ?>><?= $isForwardStage ? 'Setujui &amp; teruskan' : 'Terima' ?></button>
+                <button type="submit" name="decision" value="rejected" class="btn danger" <?= $blocked ? 'disabled' : '' ?>>Revisi</button>
             </div>
         </form>
     </div>

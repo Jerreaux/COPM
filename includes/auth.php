@@ -15,29 +15,71 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
 }
 
 const ROLE_LABELS = [
-    'anggota'        => 'Anggota Sub Divisi',
-    'ketua_subdiv'   => 'Ketua Sub Divisi',
-    'ketua_kreatif'  => 'Ketua Divisi Kreatif',
-    'divisi_peminta' => 'Divisi Peminta',
-    'wakorum'        => 'Wakil Koordinator Umum',
-    'korum'          => 'Koordinator Umum',
+    'admin'   => 'Admin Divisi Kreatif',
+    'anggota' => 'Anggota Kreatif',
+    'peminta' => 'Divisi Peminta',
 ];
 
-const STEP_ROLES = [
-    1 => 'ketua_subdiv',
-    2 => 'ketua_kreatif',
-    3 => 'divisi_peminta',
-    4 => 'wakorum',
-    5 => 'korum',
-];
+/** Platform internal: proyek tidak dipublikasikan. */
+const INTERNAL_PLATFORM_ID = 'SM003';
 
-const STEP_LABELS = [
-    1 => 'Ketua Sub Divisi',
-    2 => 'Ketua Divisi Kreatif',
-    3 => 'Divisi Peminta',
-    4 => 'Wakil Koordinator Umum',
-    5 => 'Koordinator Umum',
-];
+/** Divisi peminta untuk akun internal (admin & anggota kreatif). */
+const KREATIF_DIVISI_ID = 'DV005';
+
+/**
+ * Divisi peminta sebuah COPM berasal dari akun: akun PIC peminta memakai divisi
+ * PIC-nya, sedangkan admin dan anggota kreatif selalu Divisi Kreatif.
+ */
+function requester_divisi_id(array $user): string
+{
+    if ($user['role'] === 'peminta' && !empty($user['pic_peminta_id'])) {
+        $divisi = q(
+            'SELECT divisi_id FROM pic_peminta WHERE pic_peminta_id = :id',
+            ['id' => $user['pic_peminta_id']]
+        )->fetchColumn();
+        if ($divisi) {
+            return (string) $divisi;
+        }
+    }
+    return KREATIF_DIVISI_ID;
+}
+
+/**
+ * PIC peminta untuk akun internal (admin & anggota kreatif): dibuat/dipakai
+ * sesuai nama akun, dengan divisi Divisi Kreatif.
+ */
+function internal_pic_peminta_id(array $user): string
+{
+    $id = 'PR' . $user['user_id'];
+    $existing = q(
+        'SELECT pic_peminta_id FROM pic_peminta WHERE pic_peminta_id = :id',
+        ['id' => $id]
+    )->fetchColumn();
+    if ($existing) {
+        q(
+            'UPDATE pic_peminta SET nama_pic = :nama, divisi_id = :divisi WHERE pic_peminta_id = :id',
+            ['id' => $existing, 'nama' => $user['nama'], 'divisi' => KREATIF_DIVISI_ID]
+        );
+        return (string) $existing;
+    }
+    $byName = q(
+        'SELECT pic_peminta_id FROM pic_peminta WHERE nama_pic = :nama',
+        ['nama' => $user['nama']]
+    )->fetchColumn();
+    if ($byName) {
+        return (string) $byName;
+    }
+    q(
+        'INSERT INTO pic_peminta (pic_peminta_id, nama_pic, divisi_id) VALUES (:id, :nama, :divisi)',
+        ['id' => $id, 'nama' => $user['nama'], 'divisi' => KREATIF_DIVISI_ID]
+    );
+    return $id;
+}
+
+/** Status proyek yang masih berjalan (tab Aktif di Assign). */
+const ACTIVE_STATUS_IDS = ['ST003', 'ST005'];
+/** Status proyek yang sudah selesai (tab Historik). */
+const HISTORY_STATUS_IDS = ['ST001', 'ST004'];
 
 /** Escape output HTML. */
 function e($value): string
@@ -63,11 +105,12 @@ function current_user(): ?array
         return null;
     }
     $stmt = q(
-        'SELECT u.*, d.nama_divisi, s.nama_subdivisi, un.nama_unit
+        'SELECT u.*, pk.nama_pic AS pic_kreatif_nama, pp.nama_pic AS pic_peminta_nama,
+                d.nama_divisi
            FROM users u
-           LEFT JOIN divisi_peminta d ON d.divisi_id = u.divisi_id
-           LEFT JOIN subdivisi s      ON s.subdivisi_id = u.subdivisi_id
-           LEFT JOIN unit_khusbang un ON un.unit_id = u.unit_id
+           LEFT JOIN pic_kreatif pk  ON pk.pic_kreatif_id = u.pic_kreatif_id
+           LEFT JOIN pic_peminta pp  ON pp.pic_peminta_id = u.pic_peminta_id
+           LEFT JOIN divisi_peminta d ON d.divisi_id = pp.divisi_id
           WHERE u.user_id = :id',
         ['id' => $_SESSION['user_id']]
     );
@@ -142,21 +185,13 @@ function take_flashes(): array
 function visibility_sql(array $user, string $alias = 'p'): array
 {
     switch ($user['role']) {
-        case 'ketua_kreatif':
-        case 'wakorum':
-        case 'korum':
+        case 'admin':
             return ['TRUE', []];
 
-        case 'ketua_subdiv':
+        case 'peminta':
             return [
-                "($alias.subdivisi_id IS NULL OR $alias.subdivisi_id = :vis_sd)",
-                ['vis_sd' => $user['subdivisi_id']],
-            ];
-
-        case 'divisi_peminta':
-            return [
-                "$alias.divisi_id = :vis_div",
-                ['vis_div' => $user['divisi_id']],
+                "$alias.pic_peminta_id = :vis_picp",
+                ['vis_picp' => $user['pic_peminta_id']],
             ];
 
         case 'anggota':
@@ -179,14 +214,10 @@ function visibility_sql(array $user, string $alias = 'p'): array
 function can_view_project(array $user, array $project): bool
 {
     switch ($user['role']) {
-        case 'ketua_kreatif':
-        case 'wakorum':
-        case 'korum':
+        case 'admin':
             return true;
-        case 'ketua_subdiv':
-            return $project['subdivisi_id'] === null || $project['subdivisi_id'] === $user['subdivisi_id'];
-        case 'divisi_peminta':
-            return $project['divisi_id'] === $user['divisi_id'];
+        case 'peminta':
+            return $project['pic_peminta_id'] === $user['pic_peminta_id'];
         case 'anggota':
         default:
             if ($project['created_by'] === $user['user_id']) {
@@ -203,37 +234,82 @@ function can_view_project(array $user, array $project): bool
     }
 }
 
-/** Step approval yang menjadi tanggung jawab user untuk proyek tertentu, atau null. */
-function approval_step_for_user(array $user, array $project): ?int
+/** Apakah user boleh menyetujui COPM ini (satu tahap: peminta terkait atau admin). */
+/**
+ * Approval dua tahap hanya untuk COPM yang PIC pemintanya punya akun peminta.
+ * Bila PIC peminta-nya admin (atau akun internal tanpa akun peminta), cukup 1 tahap.
+ */
+function needs_pic_approval(array $project): bool
 {
-    switch ($user['role']) {
-        case 'ketua_subdiv':
-            return ($project['subdivisi_id'] !== null && $project['subdivisi_id'] === $user['subdivisi_id']) ? 1 : null;
-        case 'ketua_kreatif':
-            return 2;
-        case 'divisi_peminta':
-            return ($project['divisi_id'] === $user['divisi_id']) ? 3 : null;
-        case 'wakorum':
-            return 4;
-        case 'korum':
-            return 5;
-        default:
-            return null;
-    }
-}
-
-/** Apakah user ini PIC pada unit dengan work_order tertinggi (unit terakhir)? */
-function is_last_unit_pic(array $user, string $projectId): bool
-{
-    if (!$user['pic_kreatif_id']) {
+    if (empty($project['pic_peminta_id'])) {
         return false;
     }
+    return (bool) q(
+        "SELECT 1 FROM users WHERE pic_peminta_id = :pic AND role = 'peminta' LIMIT 1",
+        ['pic' => $project['pic_peminta_id']]
+    )->fetchColumn();
+}
+
+function can_approve_copm(array $user, array $project): bool
+{
+    if ($user['role'] === 'admin') {
+        return true;
+    }
+    return $user['role'] === 'peminta'
+        && $project['pic_peminta_id'] === $user['pic_peminta_id'];
+}
+
+/** Unit pada COPM ini yang dikerjakan seorang PIC (unit belum submit lebih dulu). */
+function project_unit_for_pic(string $projectId, ?string $picId): ?array
+{
+    if (!$picId) {
+        return null;
+    }
     $stmt = q(
-        'SELECT pic_kreatif_id, work_order FROM proyek_unit WHERE project_id = :pid ORDER BY work_order DESC NULLS LAST LIMIT 1',
-        ['pid' => $projectId]
+        'SELECT pu.unit_id, pu.work_order, uk.nama_unit,
+                (SELECT MAX(work_order) FROM proyek_unit x WHERE x.project_id = pu.project_id) AS last_order
+           FROM proyek_unit pu
+           JOIN unit_khusbang uk ON uk.unit_id = pu.unit_id
+           LEFT JOIN submisi_unit su ON su.project_id = pu.project_id AND su.unit_id = pu.unit_id
+          WHERE pu.project_id = :pid AND pu.pic_kreatif_id = :pic
+          ORDER BY (su.submisi_unit_id IS NULL) DESC, pu.work_order
+          LIMIT 1',
+        ['pid' => $projectId, 'pic' => $picId]
     );
-    $last = $stmt->fetch();
-    return $last && $last['pic_kreatif_id'] === $user['pic_kreatif_id'];
+    return $stmt->fetch() ?: null;
+}
+
+/** Hasil submit tiap unit pada satu COPM, di-index per unit_id. */
+function project_unit_submissions(string $projectId): array
+{
+    $rows = q(
+        'SELECT su.*, uk.nama_unit, u.nama AS submitter
+           FROM submisi_unit su
+           JOIN unit_khusbang uk ON uk.unit_id = su.unit_id
+           JOIN users u ON u.user_id = su.submitted_by
+          WHERE su.project_id = :id
+          ORDER BY su.work_order',
+        ['id' => $projectId]
+    )->fetchAll();
+    $result = [];
+    foreach ($rows as $row) {
+        $result[$row['unit_id']] = $row;
+    }
+    return $result;
+}
+
+/** Unit dengan urutan lebih kecil yang belum submit (submit harus berurutan). */
+function pending_previous_units(string $projectId, int $workOrder): array
+{
+    return q(
+        'SELECT pu.unit_id, pu.work_order, uk.nama_unit
+           FROM proyek_unit pu
+           JOIN unit_khusbang uk ON uk.unit_id = pu.unit_id
+           LEFT JOIN submisi_unit su ON su.project_id = pu.project_id AND su.unit_id = pu.unit_id
+          WHERE pu.project_id = :pid AND pu.work_order < :wo AND su.submisi_unit_id IS NULL
+          ORDER BY pu.work_order',
+        ['pid' => $projectId, 'wo' => $workOrder]
+    )->fetchAll();
 }
 
 function status_badge(string $statusId, string $statusName): string
@@ -247,6 +323,15 @@ function status_badge(string $statusId, string $statusName): string
         'ST006' => 'badge review',
     ][$statusId] ?? 'badge';
     return '<span class="' . $class . '">' . e($statusName) . '</span>';
+}
+
+/** Label platform; SM003 ditampilkan sebagai Internal. */
+function platform_label(array $row): string
+{
+    if (($row['social_media_id'] ?? '') === INTERNAL_PLATFORM_ID) {
+        return 'Internal';
+    }
+    return (string) ($row['nama_social_media'] ?? '');
 }
 
 /** Nomor project berikutnya (dipanggil di dalam transaksi). */
@@ -285,6 +370,23 @@ function find_project(string $projectId): ?array
     return $stmt->fetch() ?: null;
 }
 
+/**
+ * Jenis konten yang dipilih pada satu COPM beserta subdivisinya.
+ * Fallback ke jenis utama untuk data lama yang belum punya baris proyek_jenis.
+ */
+function project_jenis(string $projectId): array
+{
+    return q(
+        'SELECT pj.jenis_content_id, jc.nama_jenis, jc.subdivisi_id, sd.nama_subdivisi
+           FROM proyek_jenis pj
+           JOIN jenis_content jc ON jc.jenis_content_id = pj.jenis_content_id
+           JOIN subdivisi sd ON sd.subdivisi_id = jc.subdivisi_id
+          WHERE pj.project_id = :id
+          ORDER BY pj.jenis_content_id',
+        ['id' => $projectId]
+    )->fetchAll();
+}
+
 function project_units(string $projectId): array
 {
     return q(
@@ -293,7 +395,7 @@ function project_units(string $projectId): array
            JOIN unit_khusbang uk ON uk.unit_id = pu.unit_id
            LEFT JOIN pic_kreatif pk ON pk.pic_kreatif_id = pu.pic_kreatif_id
           WHERE pu.project_id = :id
-          ORDER BY pu.work_order NULLS LAST, pu.unit_id',
+          ORDER BY pu.work_order, pu.unit_id',
         ['id' => $projectId]
     )->fetchAll();
 }
@@ -310,36 +412,32 @@ function project_platforms(string $projectId): array
     )->fetchAll();
 }
 
-/** Daftar submisi terbaru lebih dulu, masing-masing dengan riwayat approval. */
+/** Daftar submisi terbaru lebih dulu, lengkap dengan keputusan satu tahap. */
 function project_submissions(string $projectId): array
 {
-    $rows = q(
-        'SELECT s.*, u.nama AS submitter
+    return q(
+        'SELECT s.*, u.nama AS submitter, a.nama AS approver, aa.nama AS admin_approver
            FROM submisi s
            JOIN users u ON u.user_id = s.submitted_by
+           LEFT JOIN users a ON a.user_id = s.approver_id
+           LEFT JOIN users aa ON aa.user_id = s.admin_id
           WHERE s.project_id = :id
           ORDER BY s.versi DESC',
         ['id' => $projectId]
     )->fetchAll();
-    foreach ($rows as &$row) {
-        $row['approvals'] = q(
-            'SELECT a.*, u.nama AS approver
-               FROM approval a
-               JOIN users u ON u.user_id = a.approver_id
-              WHERE a.submisi_id = :sid
-              ORDER BY a.step',
-            ['sid' => $row['submisi_id']]
-        )->fetchAll();
-    }
-    return $rows;
 }
 
-/** COPM hanya boleh diubah/dihapus pembuatnya selama belum diambil sub divisi. */
+/** Admin menerima/menolak COPM yang masih Pending; baru setelah di-accept COPM masuk Manage. */
+function can_accept_copm(array $user, array $project): bool
+{
+    return $user['role'] === 'admin' && $project['status_id'] === 'ST002';
+}
+
+/** COPM hanya boleh diubah/dihapus pembuatnya (atau admin) selama masih Pending. */
 function can_edit_copm(array $user, array $project): bool
 {
-    return $project['created_by'] === $user['user_id']
-        && $project['status_id'] === 'ST002'
-        && $project['subdivisi_id'] === null;
+    return ($user['role'] === 'admin' || $project['created_by'] === $user['user_id'])
+        && $project['status_id'] === 'ST002';
 }
 
 /**
@@ -348,28 +446,30 @@ function can_edit_copm(array $user, array $project): bool
  */
 function validate_copm_input(array $input): array
 {
+    $mode = (string) ($input['platform_mode'] ?? 'publikasi');
     $values = [
-        'nama_proyek'     => trim((string) ($input['nama_proyek'] ?? '')),
-        'divisi_id'       => trim((string) ($input['divisi_id'] ?? '')),
-        'pic_peminta_id'  => trim((string) ($input['pic_peminta_id'] ?? '')),
-        'deadline'        => trim((string) ($input['deadline'] ?? '')),
-        'pdf_copm'        => trim((string) ($input['pdf_copm'] ?? '')),
-        'jenis_content_id'=> trim((string) ($input['jenis_content_id'] ?? '')),
-        'keterangan'      => trim((string) ($input['keterangan'] ?? '')),
-        'platforms'       => array_values(array_filter((array) ($input['platforms'] ?? []), 'is_string')),
+        'nama_proyek'      => trim((string) ($input['nama_proyek'] ?? '')),
+        'deadline'         => trim((string) ($input['deadline'] ?? '')),
+        'pdf_copm'         => trim((string) ($input['pdf_copm'] ?? '')),
+        'jenis_content_ids' => array_values(array_unique(array_filter(
+            (array) ($input['jenis_content_ids'] ?? []),
+            'is_string'
+        ))),
+        'keterangan'       => trim((string) ($input['keterangan'] ?? '')),
+        'platform_mode'    => in_array($mode, ['internal', 'publikasi'], true) ? $mode : 'publikasi',
+        'platforms'        => array_values(array_filter((array) ($input['platforms'] ?? []), 'is_string')),
+        'publish_date'     => trim((string) ($input['publish_date'] ?? '')),
+        'publish_time'     => trim((string) ($input['publish_time'] ?? '')),
     ];
     $errors = [];
 
     if ($values['nama_proyek'] === '') {
         $errors[] = 'Nama proyek wajib diisi.';
-    } elseif (mb_strlen($values['nama_proyek']) > 200) {
-        $errors[] = 'Nama proyek maksimal 200 karakter.';
+    } elseif (mb_strlen($values['nama_proyek']) > 250) {
+        $errors[] = 'Nama proyek maksimal 250 karakter.';
     }
-    if ($values['divisi_id'] === '') {
-        $errors[] = 'Divisi peminta wajib dipilih.';
-    }
-    if ($values['pic_peminta_id'] === '') {
-        $errors[] = 'PIC peminta wajib dipilih.';
+    if (!$values['jenis_content_ids']) {
+        $errors[] = 'Pilih minimal satu jenis konten.';
     }
     if ($values['deadline'] === '') {
         $errors[] = 'Deadline wajib diisi.';
@@ -383,6 +483,27 @@ function validate_copm_input(array $input): array
     }
     if (mb_strlen($values['pdf_copm']) > 250) {
         $errors[] = 'Link PDF COPM maksimal 250 karakter.';
+    }
+    if (mb_strlen($values['keterangan']) > 2000) {
+        $errors[] = 'Keterangan maksimal 2000 karakter.';
+    }
+
+    if ($values['platform_mode'] === 'internal') {
+        $values['platforms'] = [INTERNAL_PLATFORM_ID];
+        $values['publish_date'] = '';
+        $values['publish_time'] = '';
+    } elseif (!$values['platforms']) {
+        $errors[] = 'Pilih minimal satu sosial media untuk proyek yang dipublikasikan.';
+    }
+
+    if ($values['publish_date'] !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $values['publish_date'])) {
+        $errors[] = 'Tanggal publikasi tidak valid.';
+    }
+    if ($values['publish_time'] !== '' && !preg_match('/^\d{2}:\d{2}(:\d{2})?$/', $values['publish_time'])) {
+        $errors[] = 'Jam publikasi tidak valid.';
+    }
+    if ($values['publish_time'] !== '' && $values['publish_date'] === '') {
+        $errors[] = 'Jam publikasi hanya boleh diisi bila tanggal publikasi diisi.';
     }
 
     return [$values, $errors];

@@ -1,17 +1,29 @@
 <?php
 /**
  * Partial form COPM. Variabel yang dibutuhkan:
- * $formAction, $values, $errors, $selectedPlatforms, $submitLabel
+ * $formAction, $values, $errors, $submitLabel
  */
-$divisis = q('SELECT divisi_id, nama_divisi FROM divisi_peminta ORDER BY nama_divisi')->fetchAll();
-$picsPeminta = q(
-    'SELECT pp.pic_peminta_id, pp.nama_pic, pp.divisi_id, d.nama_divisi
-       FROM pic_peminta pp
-       LEFT JOIN divisi_peminta d ON d.divisi_id = pp.divisi_id
-      ORDER BY pp.nama_pic'
+$jenisContent = q(
+    'SELECT jc.jenis_content_id, jc.nama_jenis, sd.nama_subdivisi
+       FROM jenis_content jc
+       JOIN subdivisi sd ON sd.subdivisi_id = jc.subdivisi_id
+      ORDER BY jc.jenis_content_id'
 )->fetchAll();
-$jenisContent = q('SELECT jenis_content_id, nama_jenis FROM jenis_content ORDER BY nama_jenis')->fetchAll();
-$platforms = q('SELECT social_media_id, nama_social_media FROM social_media ORDER BY social_media_id')->fetchAll();
+$platforms = q(
+    "SELECT social_media_id, nama_social_media FROM social_media
+      WHERE social_media_id <> '" . INTERNAL_PLATFORM_ID . "'
+      ORDER BY social_media_id"
+)->fetchAll();
+$platformMode = $values['platform_mode'] ?? 'publikasi';
+$divisiId = (string) ($values['divisi_id'] ?? '');
+$divisiNama = $divisiId !== ''
+    ? (string) q('SELECT nama_divisi FROM divisi_peminta WHERE divisi_id = :id', ['id' => $divisiId])->fetchColumn()
+    : '';
+$picPemintaId = (string) ($values['pic_peminta_id'] ?? '');
+$picPemintaNama = $picPemintaId !== ''
+    ? (string) q('SELECT nama_pic FROM pic_peminta WHERE pic_peminta_id = :id', ['id' => $picPemintaId])->fetchColumn()
+    : '';
+$isInternal = $platformMode === 'internal';
 ?>
 <?php if ($errors): ?>
     <div class="errors">
@@ -28,59 +40,68 @@ $platforms = q('SELECT social_media_id, nama_social_media FROM social_media ORDE
     <div class="form-grid">
         <div class="field full">
             <label for="nama_proyek">Nama proyek <span class="req">*</span></label>
-            <input type="text" id="nama_proyek" name="nama_proyek" maxlength="200" required value="<?= e($values['nama_proyek']) ?>">
+            <input type="text" id="nama_proyek" name="nama_proyek" maxlength="250" required value="<?= e($values['nama_proyek']) ?>">
         </div>
         <div class="field">
-            <label for="divisi_id">Divisi peminta <span class="req">*</span></label>
-            <select id="divisi_id" name="divisi_id" required>
-                <option value="">— Pilih divisi —</option>
-                <?php foreach ($divisis as $d): ?>
-                    <option value="<?= e($d['divisi_id']) ?>" <?= $values['divisi_id'] === $d['divisi_id'] ? 'selected' : '' ?>><?= e($d['nama_divisi']) ?></option>
-                <?php endforeach; ?>
-            </select>
+            <label>Peminta</label>
+            <p class="small mt0" style="margin:0"><?= e($divisiNama !== '' ? $divisiNama : '—') ?><?= $picPemintaNama !== '' ? ' · ' . e($picPemintaNama) : '' ?></p>
+            <span class="hint">Divisi dan PIC peminta otomatis mengikuti akun yang mengajukan COPM.</span>
         </div>
-        <div class="field">
-            <label for="pic_peminta_id">PIC peminta <span class="req">*</span></label>
-            <select id="pic_peminta_id" name="pic_peminta_id" required>
-                <option value="">— Pilih PIC —</option>
-                <?php foreach ($picsPeminta as $p): ?>
-                    <option value="<?= e($p['pic_peminta_id']) ?>" <?= $values['pic_peminta_id'] === $p['pic_peminta_id'] ? 'selected' : '' ?>>
-                        <?= e($p['nama_pic']) ?><?= $p['nama_divisi'] ? ' · ' . e($p['nama_divisi']) : '' ?>
-                    </option>
+        <div class="field full">
+            <label>Jenis konten <span class="req">*</span></label>
+            <div class="grid grid-3">
+                <?php foreach ($jenisContent as $j): ?>
+                    <label class="small" style="display:flex;gap:8px;align-items:center;font-weight:400">
+                        <input type="checkbox" name="jenis_content_ids[]" value="<?= e($j['jenis_content_id']) ?>"
+                            <?= in_array($j['jenis_content_id'], $values['jenis_content_ids'] ?? [], true) ? 'checked' : '' ?>
+                            style="width:auto">
+                        <?= e($j['nama_jenis']) ?> · <?= e($j['nama_subdivisi']) ?>
+                    </label>
                 <?php endforeach; ?>
-            </select>
-            <span class="hint">PIC yang dipilih sebaiknya berasal dari divisi peminta yang sama.</span>
+            </div>
+            <span class="hint">Boleh pilih lebih dari satu. Satuan kerja yang bisa dipilih di Manage adalah gabungan subdivisi dari jenis yang dipilih.</span>
         </div>
         <div class="field">
             <label for="deadline">Deadline <span class="req">*</span></label>
             <input type="date" id="deadline" name="deadline" required min="<?= e(date('Y-m-d')) ?>" value="<?= e($values['deadline']) ?>">
-            <span class="hint">Tidak boleh sebelum tanggal pengajuan.</span>
-        </div>
-        <div class="field">
-            <label for="jenis_content_id">Jenis content</label>
-            <select id="jenis_content_id" name="jenis_content_id">
-                <option value="">— Pilih jenis —</option>
-                <?php foreach ($jenisContent as $j): ?>
-                    <option value="<?= e($j['jenis_content_id']) ?>" <?= $values['jenis_content_id'] === $j['jenis_content_id'] ? 'selected' : '' ?>><?= e($j['nama_jenis']) ?></option>
-                <?php endforeach; ?>
-            </select>
         </div>
         <div class="field full">
-            <label for="pdf_copm">Link PDF COPM</label>
-            <input type="url" id="pdf_copm" name="pdf_copm" maxlength="250" placeholder="https://drive.google.com/..." value="<?= e($values['pdf_copm']) ?>">
+            <label>Proyek platform <span class="req">*</span></label>
+            <div class="grid grid-3">
+                <label class="small" style="display:flex;gap:8px;align-items:center;font-weight:400">
+                    <input type="radio" name="platform_mode" value="internal" <?= $isInternal ? 'checked' : '' ?> style="width:auto">
+                    Internal — tidak dipublikasikan
+                </label>
+                <label class="small" style="display:flex;gap:8px;align-items:center;font-weight:400">
+                    <input type="radio" name="platform_mode" value="publikasi" <?= $isInternal ? '' : 'checked' ?> style="width:auto">
+                    Publikasi ke sosial media
+                </label>
+            </div>
         </div>
-        <div class="field full">
-            <label>Platform publikasi</label>
+        <div class="field full" id="sosmed-box" <?= $isInternal ? 'hidden' : '' ?>>
+            <label>Sosial media publikasi <span class="req">*</span></label>
             <div class="grid grid-3">
                 <?php foreach ($platforms as $pl): ?>
                     <label class="small" style="display:flex;gap:8px;align-items:center;font-weight:400">
                         <input type="checkbox" name="platforms[]" value="<?= e($pl['social_media_id']) ?>"
-                            <?= in_array($pl['social_media_id'], $selectedPlatforms, true) ? 'checked' : '' ?>
+                            <?= in_array($pl['social_media_id'], $values['platforms'] ?? [], true) ? 'checked' : '' ?>
                             style="width:auto">
-                        <?= e($pl['social_media_id'] === 'SM003' ? 'Tanpa publikasi' : $pl['nama_social_media']) ?>
+                        <?= e($pl['nama_social_media']) ?>
                     </label>
                 <?php endforeach; ?>
             </div>
+        </div>
+        <div class="field" id="jadwal-box" <?= $isInternal ? 'hidden' : '' ?>>
+            <label for="publish_date">Rencana publikasi (tanggal)</label>
+            <input type="date" id="publish_date" name="publish_date" value="<?= e($values['publish_date'] ?? '') ?>">
+        </div>
+        <div class="field" id="jam-box" <?= $isInternal ? 'hidden' : '' ?>>
+            <label for="publish_time">Rencana publikasi (jam)</label>
+            <input type="time" id="publish_time" name="publish_time" value="<?= e(substr((string) ($values['publish_time'] ?? ''), 0, 5)) ?>">
+        </div>
+        <div class="field full">
+            <label for="pdf_copm">Link PDF COPM</label>
+            <input type="url" id="pdf_copm" name="pdf_copm" maxlength="250" placeholder="https://drive.google.com/..." value="<?= e($values['pdf_copm']) ?>">
         </div>
         <div class="field full">
             <label for="keterangan">Keterangan</label>
@@ -92,3 +113,19 @@ $platforms = q('SELECT social_media_id, nama_social_media FROM social_media ORDE
         <a class="btn secondary" href="/request/index.php">Batal</a>
     </div>
 </form>
+<script>
+(function () {
+    var modes = document.querySelectorAll('input[name="platform_mode"]');
+    var sosmed = document.getElementById('sosmed-box');
+    var jadwal = document.getElementById('jadwal-box');
+    var jam = document.getElementById('jam-box');
+    function sync() {
+        var checked = document.querySelector('input[name="platform_mode"]:checked');
+        var internal = !checked || checked.value === 'internal';
+        [sosmed, jadwal, jam].forEach(function (el) { if (el) { el.hidden = internal; } });
+    }
+    modes.forEach(function (m) { m.addEventListener('change', sync); });
+    sync();
+
+})();
+</script>

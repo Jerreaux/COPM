@@ -38,18 +38,26 @@ if ($user['role'] === 'anggota' && $user['pic_kreatif_id']) {
 }
 
 $pendingApprovals = 0;
-if (in_array($user['role'], STEP_ROLES, true)) {
-    $myStep = (int) array_search($user['role'], STEP_ROLES, true);
+if (in_array($user['role'], ['peminta', 'admin'], true)) {
+    $scope = '';
+    $approvalParams = [];
+    if ($user['role'] === 'peminta') {
+        // Tahap 2: hanya submisi yang sudah disetujui admin.
+        $scope = 'AND p.pic_peminta_id = :pp AND l.admin_decided_at IS NOT NULL';
+        $approvalParams['pp'] = $user['pic_peminta_id'];
+    } else {
+        // Tahap 1: menunggu keputusan admin.
+        $scope = 'AND l.admin_decided_at IS NULL';
+    }
     $pendingApprovals = (int) q(
-        "SELECT COUNT(*) FROM (
-            SELECT p.project_id,
-                   (SELECT s.submisi_id FROM submisi s WHERE s.project_id = p.project_id ORDER BY s.versi DESC LIMIT 1) AS sid
-              FROM proyek p WHERE p.status_id = 'ST006'
-         ) t
-         WHERE t.sid IS NOT NULL
-           AND NOT EXISTS (SELECT 1 FROM approval a WHERE a.submisi_id = t.sid AND a.step = :step_a)
-           AND (SELECT COUNT(*) FROM approval a2 WHERE a2.submisi_id = t.sid AND a2.decision = 'approved') = :step_b - 1",
-        ['step_a' => $myStep, 'step_b' => $myStep]
+        "SELECT COUNT(*)
+           FROM proyek p
+           JOIN LATERAL (
+                SELECT submisi_id, keputusan, admin_decided_at FROM submisi s
+                 WHERE s.project_id = p.project_id ORDER BY s.versi DESC LIMIT 1
+           ) l ON TRUE
+          WHERE p.status_id = 'ST003' AND l.keputusan IS NULL $scope",
+        $approvalParams
     )->fetchColumn();
 }
 
@@ -116,7 +124,7 @@ $tone = [
                 <span class="count"><?= $pendingApprovals ?></span>
                 <span>
                     <span class="label">Menunggu approval Anda</span><br>
-                    <span class="sub">Submisi di tahap persetujuan Anda</span>
+                    <span class="sub">Submisi yang belum diputuskan</span>
                 </span>
                 <span class="arrow" aria-hidden="true">→</span>
             </a>

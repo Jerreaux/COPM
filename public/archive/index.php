@@ -44,19 +44,22 @@ $whereSql = $where ? implode(' AND ', $where) : 'TRUE';
 
 $projects = q(
     "SELECT p.*, st.nama_status, d.nama_divisi, pk.nama_pic AS pic_kreatif, pp.nama_pic AS pic_peminta,
-            sd.nama_subdivisi,
-            (SELECT string_agg(CASE WHEN sm.social_media_id = 'SM003' THEN 'Tanpa publikasi' ELSE sm.nama_social_media END, ', ' ORDER BY sm.social_media_id)
+            sd.nama_subdivisi, jc.nama_jenis,
+            (SELECT string_agg(sd2.nama_subdivisi, ', ' ORDER BY sd2.nama_subdivisi)
+               FROM proyek_jenis pj
+               JOIN jenis_content jc2 ON jc2.jenis_content_id = pj.jenis_content_id
+               JOIN subdivisi sd2 ON sd2.subdivisi_id = jc2.subdivisi_id
+              WHERE pj.project_id = p.project_id) AS subdivisi_list,
+            (SELECT string_agg(sm.nama_social_media, ', ' ORDER BY sm.social_media_id)
                FROM proyek_platform x JOIN social_media sm ON sm.social_media_id = x.social_media_id
-              WHERE x.project_id = p.project_id) AS platform,
-            (SELECT string_agg(COALESCE(x.link_publikasi, '-'), ' ' ORDER BY x.social_media_id)
-               FROM proyek_platform x WHERE x.project_id = p.project_id AND x.link_publikasi IS NOT NULL) AS publikasi_links,
-            (SELECT MIN(x.tanggal_publikasi) FROM proyek_platform x WHERE x.project_id = p.project_id) AS tanggal_publikasi
+              WHERE x.project_id = p.project_id) AS platform
        FROM proyek p
        JOIN status_proyek st ON st.status_id = p.status_id
        JOIN divisi_peminta d ON d.divisi_id = p.divisi_id
+       JOIN subdivisi sd ON sd.subdivisi_id = p.subdivisi_id
+       JOIN jenis_content jc ON jc.jenis_content_id = p.jenis_content_id
        LEFT JOIN pic_kreatif pk ON pk.pic_kreatif_id = p.pic_kreatif_id
        LEFT JOIN pic_peminta pp ON pp.pic_peminta_id = p.pic_peminta_id
-       LEFT JOIN subdivisi sd ON sd.subdivisi_id = p.subdivisi_id
       WHERE $whereSql
       ORDER BY p.tanggal_pengajuan DESC, p.project_id DESC",
     $params
@@ -133,12 +136,12 @@ require __DIR__ . '/../../includes/header.php';
                     <th>Nomor</th>
                     <th>Nama proyek</th>
                     <th>Divisi</th>
-                    <th>Sub divisi</th>
+                    <th>Subdivisi</th>
                     <th>PIC kreatif</th>
                     <th>Pengajuan</th>
                     <th>PIC peminta</th>
                     <th>Status</th>
-                    <th>Publikasi</th>
+                    <th>Platform</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -158,7 +161,7 @@ require __DIR__ . '/../../includes/header.php';
                             <?php endif; ?>
                         </td>
                         <td><?= e($p['nama_divisi']) ?></td>
-                        <td><?= e($p['nama_subdivisi'] ?? '—') ?></td>
+                        <td><?= e($p['subdivisi_list'] ?: ($p['nama_subdivisi'] ?? '—')) ?></td>
                         <td><?= e($p['pic_kreatif'] ?? '—') ?></td>
                         <td class="nowrap"><?= e($p['tanggal_pengajuan']) ?><div class="muted small">deadline <?= e($p['deadline'] ?? '—') ?></div></td>
                         <td><?= e($p['pic_peminta'] ?? '—') ?></td>
@@ -166,11 +169,8 @@ require __DIR__ . '/../../includes/header.php';
                         <td class="small">
                             <?php if ($p['platform']): ?>
                                 <?= e($p['platform']) ?>
-                                <?php if ($p['tanggal_publikasi']): ?>
-                                    <div class="muted"><?= e($p['tanggal_publikasi']) ?></div>
-                                <?php endif; ?>
-                                <?php if ($p['publikasi_links']): ?>
-                                    <div><?= nl2br(e($p['publikasi_links'])) ?></div>
+                                <?php if ($p['publish_date']): ?>
+                                    <div class="muted"><?= e($p['publish_date']) ?></div>
                                 <?php endif; ?>
                             <?php else: ?>
                                 <span class="muted">—</span>

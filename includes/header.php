@@ -30,13 +30,13 @@ $navGroups = [['label' => 'Ruang kerja', 'items' => [['/index.php', 'Home', 'hom
 if ($user) {
     $kerja = [];
     $kerja[] = ['/request/index.php', 'Request', 'request', 'request'];
-    if (in_array($user['role'], ['ketua_subdiv', 'ketua_kreatif'], true)) {
+    if ($user['role'] === 'admin') {
         $kerja[] = ['/manage/index.php', 'Manage', 'manage', 'manage'];
     }
-    if (in_array($user['role'], ['anggota', 'ketua_subdiv'], true)) {
+    if (in_array($user['role'], ['anggota', 'admin'], true)) {
         $kerja[] = ['/assign/index.php', 'Assign', 'assign', 'assign'];
     }
-    if (in_array($user['role'], ['ketua_subdiv', 'ketua_kreatif', 'divisi_peminta', 'wakorum', 'korum'], true)) {
+    if (in_array($user['role'], ['peminta', 'admin'], true)) {
         $kerja[] = ['/approve/index.php', 'Approve', 'approve', 'approve'];
     }
     $navGroups[] = ['label' => 'Alur kerja', 'items' => $kerja];
@@ -45,7 +45,7 @@ if ($user) {
 
 $parts = preg_split('/\s+/', trim((string) ($user['nama'] ?? ''))) ?: [];
 $initials = strtoupper(mb_substr($parts[0] ?? '', 0, 1) . mb_substr($parts[1] ?? '', 0, 1));
-$userContext = $user ? role_label($user['role']) . ($user['nama_subdivisi'] ? ' · ' . $user['nama_subdivisi'] : '') : '';
+$userContext = $user ? role_label($user['role']) . ($user['nama_divisi'] ? ' · ' . $user['nama_divisi'] : '') : '';
 $subtitle = $pageSubtitle !== '' ? $pageSubtitle : $userContext;
 ?>
 <!DOCTYPE html>
