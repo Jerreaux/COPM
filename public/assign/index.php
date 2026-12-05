@@ -27,9 +27,9 @@ foreach ($statuses as $i => $statusId) {
 $where[] = 'p.status_id IN (' . implode(',', $placeholders) . ')';
 
 $tasks = q(
-    "SELECT p.project_id, p.nomor_project, p.nama_proyek, p.status_id, st.nama_status,
-            p.deadline, d.nama_divisi, pu.unit_id, uk.nama_unit, pu.work_order, pu.pic_kreatif_id,
-            pk.nama_pic,
+    "SELECT p.project_id, p.nomor_proyek, p.nama_proyek, p.status_id, st.nama_status,
+            p.deadline, d.nama_divisi, pu.unit_id, uk.nama_unit, pu.work_order,
+            pu.pic_kreatif_id, ku.nama AS nama_pic,
             (SELECT MAX(work_order) FROM proyek_unit x WHERE x.project_id = p.project_id) AS last_order,
             (SELECT COUNT(*) FROM submisi s WHERE s.project_id = p.project_id) AS submission_count,
             (SELECT COUNT(*) FROM submisi_unit su
@@ -45,7 +45,7 @@ $tasks = q(
        JOIN status_proyek st ON st.status_id = p.status_id
        JOIN divisi_peminta d ON d.divisi_id = p.divisi_id
        JOIN unit_khusbang uk ON uk.unit_id = pu.unit_id
-       LEFT JOIN pic_kreatif pk ON pk.pic_kreatif_id = pu.pic_kreatif_id
+       LEFT JOIN users ku ON ku.user_id = pu.pic_kreatif_id
        LEFT JOIN LATERAL (
             SELECT keputusan, versi FROM submisi s
              WHERE s.project_id = p.project_id
@@ -104,7 +104,7 @@ require __DIR__ . '/../../includes/header.php';
                     $canSubmit = $isMine && $isActive && !$wasSubmitted && !$prevPending && !$waitingApproval;
                     ?>
                     <tr>
-                        <td><?= e($t['nomor_project']) ?></td>
+                        <td><?= e($t['nomor_proyek']) ?></td>
                         <td><a href="/request/show.php?id=<?= e($t['project_id']) ?>"><?= e($t['nama_proyek']) ?></a>
                             <div class="muted small"><?= e($t['nama_divisi']) ?></div>
                         </td>

@@ -36,15 +36,16 @@ if ($filters['sampai'] !== '') {
     $params['f_sampai'] = $filters['sampai'];
 }
 if ($filters['q'] !== '') {
-    $where[] = '(p.nama_proyek ILIKE :f_q OR p.nomor_project ILIKE :f_q2)';
+    $where[] = '(p.nama_proyek ILIKE :f_q OR p.nomor_proyek ILIKE :f_q2)';
     $params['f_q'] = '%' . $filters['q'] . '%';
     $params['f_q2'] = '%' . $filters['q'] . '%';
 }
 $whereSql = $where ? implode(' AND ', $where) : 'TRUE';
 
 $projects = q(
-    "SELECT p.*, st.nama_status, d.nama_divisi, pk.nama_pic AS pic_kreatif, pp.nama_pic AS pic_peminta,
+    "SELECT p.*, st.nama_status, d.nama_divisi, ku.nama AS pic_kreatif, upu.nama AS pic_peminta,
             sd.nama_subdivisi, jc.nama_jenis,
+            p.pic_kreatif_id, p.pic_divisi_peminta_id AS pic_peminta_id,
             (SELECT string_agg(sd2.nama_subdivisi, ', ' ORDER BY sd2.nama_subdivisi)
                FROM proyek_jenis pj
                JOIN jenis_content jc2 ON jc2.jenis_content_id = pj.jenis_content_id
@@ -58,15 +59,15 @@ $projects = q(
        JOIN divisi_peminta d ON d.divisi_id = p.divisi_id
        JOIN subdivisi sd ON sd.subdivisi_id = p.subdivisi_id
        JOIN jenis_content jc ON jc.jenis_content_id = p.jenis_content_id
-       LEFT JOIN pic_kreatif pk ON pk.pic_kreatif_id = p.pic_kreatif_id
-       LEFT JOIN pic_peminta pp ON pp.pic_peminta_id = p.pic_peminta_id
+       LEFT JOIN users ku ON ku.user_id = p.pic_kreatif_id
+       LEFT JOIN users upu ON upu.user_id = p.pic_divisi_peminta_id
       WHERE $whereSql
       ORDER BY p.tanggal_pengajuan DESC, p.project_id DESC",
     $params
 )->fetchAll();
 
 $divisis = q('SELECT divisi_id, nama_divisi FROM divisi_peminta ORDER BY nama_divisi')->fetchAll();
-$pics = q('SELECT pic_kreatif_id, nama_pic FROM pic_kreatif ORDER BY nama_pic')->fetchAll();
+$pics = q('SELECT ua.user_id AS pic_kreatif_id, u.nama AS nama_pic FROM users_anggota ua JOIN users u ON u.user_id = ua.user_id ORDER BY u.nama')->fetchAll();
 $statuses = q('SELECT status_id, nama_status FROM status_proyek ORDER BY status_id')->fetchAll();
 
 $pageTitle = 'Archive';
@@ -147,7 +148,7 @@ require __DIR__ . '/../../includes/header.php';
                 <tbody>
                 <?php foreach ($projects as $p): ?>
                     <tr>
-                        <td><?= e($p['nomor_project']) ?></td>
+                        <td><?= e($p['nomor_proyek']) ?></td>
                         <td>
                             <a href="/request/show.php?id=<?= e($p['project_id']) ?>"><?= e($p['nama_proyek']) ?></a>
                             <?php if ($p['drive_hasil_copm']): ?>

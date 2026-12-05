@@ -7,26 +7,26 @@ $user = require_role(['peminta', 'admin']);
 // Antrian tahap 1 (admin) = belum disetujui admin; tahap 2 (PIC peminta) = sudah
 // disetujui admin tetapi belum diputuskan.
 $queueScope = $user['role'] === 'peminta'
-    ? 'AND p.pic_peminta_id = :pp AND l.admin_decided_at IS NOT NULL'
+    ? 'AND p.pic_divisi_peminta_id = :pp AND l.admin_decided_at IS NOT NULL'
     : 'AND l.admin_decided_at IS NULL';
 $params = $user['role'] === 'peminta' ? ['pp' => $user['pic_peminta_id']] : [];
 
 $historyScope = '';
 $historyParams = [];
 if ($user['role'] === 'peminta') {
-    $historyScope = 'AND p.pic_peminta_id = :hpp';
+    $historyScope = 'AND p.pic_divisi_peminta_id = :hpp';
     $historyParams['hpp'] = $user['pic_peminta_id'];
 }
 
 $queue = q(
-    "SELECT p.project_id, p.nomor_project, p.nama_proyek, p.deadline,
+    "SELECT p.project_id, p.nomor_proyek, p.nama_proyek, p.deadline,
             d.nama_divisi,
             COALESCE((SELECT string_agg(sd2.nama_subdivisi, ', ' ORDER BY sd2.nama_subdivisi)
                         FROM proyek_jenis pj
                         JOIN jenis_content jc2 ON jc2.jenis_content_id = pj.jenis_content_id
                         JOIN subdivisi sd2 ON sd2.subdivisi_id = jc2.subdivisi_id
                        WHERE pj.project_id = p.project_id), sd.nama_subdivisi) AS nama_subdivisi,
-            l.submisi_id, l.versi, l.drive_link, l.submitted_at,
+            l.submisi_id, l.versi, l.hasil_link, l.submitted_at,
             u.nama AS submitter
        FROM proyek p
        JOIN divisi_peminta d ON d.divisi_id = p.divisi_id
@@ -43,7 +43,7 @@ $queue = q(
 
 $history = q(
     "SELECT s.submisi_id, s.project_id, s.versi, s.keputusan, s.catatan, s.decided_at,
-            u.nama AS approver, p.nomor_project, p.nama_proyek
+            u.nama AS approver, p.nomor_proyek, p.nama_proyek
        FROM submisi s
        JOIN proyek p ON p.project_id = s.project_id
        JOIN ONLY users u ON u.user_id = s.approver_id
@@ -56,14 +56,14 @@ $history = q(
 
 // Admin: submisi yang lolos tahap 1 dan menunggu PIC peminta.
 $forwarded = $user['role'] === 'admin' ? q(
-    "SELECT p.project_id, p.nomor_project, p.nama_proyek, pp.nama_pic AS pic_peminta,
+    "SELECT p.project_id, p.nomor_proyek, p.nama_proyek, upu.nama AS pic_peminta,
             l.submisi_id, l.versi, l.admin_decided_at, u.nama AS admin_approver
        FROM proyek p
        JOIN LATERAL (
             SELECT * FROM submisi s WHERE s.project_id = p.project_id ORDER BY s.versi DESC LIMIT 1
        ) l ON TRUE
        JOIN ONLY users u ON u.user_id = l.admin_id
-       LEFT JOIN pic_peminta pp ON pp.pic_peminta_id = p.pic_peminta_id
+       LEFT JOIN users upu ON upu.user_id = p.pic_divisi_peminta_id
       WHERE p.status_id = 'ST003' AND l.keputusan IS NULL AND l.admin_decided_at IS NOT NULL
       ORDER BY l.admin_decided_at ASC"
 )->fetchAll() : [];
@@ -96,7 +96,7 @@ require __DIR__ . '/../../includes/header.php';
                 <tbody>
                 <?php foreach ($queue as $row): ?>
                     <tr>
-                        <td><?= e($row['nomor_project']) ?></td>
+                        <td><?= e($row['nomor_proyek']) ?></td>
                         <td>
                             <a href="/request/show.php?id=<?= e($row['project_id']) ?>"><?= e($row['nama_proyek']) ?></a>
                             <div class="muted small"><?= e($row['nama_subdivisi']) ?></div>
@@ -122,7 +122,7 @@ require __DIR__ . '/../../includes/header.php';
                 <li>
                     <span class="stepnum"><?= (int) $f['versi'] ?></span>
                     <div>
-                        <a class="small" href="/request/show.php?id=<?= e($f['project_id']) ?>"><?= e($f['nomor_project']) ?> · <?= e($f['nama_proyek']) ?></a>
+                        <a class="small" href="/request/show.php?id=<?= e($f['project_id']) ?>"><?= e($f['nomor_proyek']) ?> · <?= e($f['nama_proyek']) ?></a>
                         <div class="muted small">PIC peminta: <?= e($f['pic_peminta'] ?? '—') ?> · disetujui admin <?= e($f['admin_approver']) ?> · <?= e($f['admin_decided_at']) ?></div>
                     </div>
                 </li>

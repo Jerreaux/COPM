@@ -18,7 +18,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             "DELETE FROM proyek WHERE project_id = :id AND status_id = 'ST002'",
             ['id' => $project['project_id']]
         );
-        flash('success', 'COPM ' . $project['nomor_project'] . ' dihapus.');
+        flash('success', 'COPM ' . $project['nomor_proyek'] . ' dihapus.');
         redirect('/request/index.php');
     } catch (PDOException $e) {
         error_log('[COPM] Gagal menghapus COPM: ' . $e->getMessage());
@@ -32,7 +32,7 @@ require __DIR__ . '/../../includes/header.php';
 ?>
 <div class="card" style="max-width:560px">
     <h2>Hapus COPM?</h2>
-    <p><strong><?= e($project['nomor_project']) ?> — <?= e($project['nama_proyek']) ?></strong></p>
+    <p><strong><?= e($project['nomor_proyek']) ?> — <?= e($project['nama_proyek']) ?></strong></p>
     <p class="muted">Tindakan ini permanen. COPM hanya bisa dihapus selama berstatus Pending.</p>
     <form method="post" action="/request/delete.php?id=<?= e($project['project_id']) ?>" class="form-actions">
         <?= csrf_field() ?>

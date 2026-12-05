@@ -17,7 +17,7 @@ $values = [
     'divisi_id'        => $project['divisi_id'],
     'pic_peminta_id'   => (string) $project['pic_peminta_id'],
     'deadline'         => (string) $project['deadline'],
-    'pdf_copm'         => (string) $project['pdf_copm'],
+    'brief_copm'         => (string) $project['brief_copm'],
     'jenis_content_ids' => array_column(project_jenis($project['project_id']), 'jenis_content_id'),
     'keterangan'       => (string) $project['keterangan'],
     'platform_mode'    => in_array(INTERNAL_PLATFORM_ID, $platformIds, true) ? 'internal' : 'publikasi',
@@ -61,8 +61,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $pdo->beginTransaction();
             q(
                 "UPDATE proyek
-                    SET nama_proyek = :nama, divisi_id = :divisi, pic_peminta_id = :pic,
-                        deadline = :deadline, pdf_copm = :pdf, jenis_content_id = :jenis,
+                    SET nama_proyek = :nama, divisi_id = :divisi, pic_divisi_peminta_id = :pic,
+                        deadline = :deadline, brief_copm = :pdf, jenis_content_id = :jenis,
                         subdivisi_id = :sd, keterangan = :ket,
                         publish_date = :pubdate, publish_time = :pubtime
                   WHERE project_id = :id AND status_id = 'ST002'",
@@ -71,7 +71,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     'divisi'   => $values['divisi_id'],
                     'pic'      => $values['pic_peminta_id'],
                     'deadline' => $values['deadline'],
-                    'pdf'      => $values['pdf_copm'] !== '' ? $values['pdf_copm'] : null,
+                    'pdf'      => $values['brief_copm'] !== '' ? $values['brief_copm'] : null,
                     'jenis'    => $primaryJenis['jenis_content_id'],
                     'sd'       => $primaryJenis['subdivisi_id'],
                     'ket'      => $values['keterangan'] !== '' ? $values['keterangan'] : null,
@@ -111,7 +111,7 @@ $pageTitle = 'Ubah COPM';
 require __DIR__ . '/../../includes/header.php';
 ?>
 <div class="card">
-    <p class="muted small mt0"><?= e($project['nomor_project']) ?> · diajukan <?= e($project['tanggal_pengajuan']) ?>. COPM hanya bisa diubah selama berstatus Pending.</p>
+    <p class="muted small mt0"><?= e($project['nomor_proyek']) ?> · diajukan <?= e($project['tanggal_pengajuan']) ?>. COPM hanya bisa diubah selama berstatus Pending.</p>
     <?php require __DIR__ . '/../../includes/copm_form.php'; ?>
 </div>
 <?php require __DIR__ . '/../../includes/footer.php'; ?>

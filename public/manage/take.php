@@ -30,7 +30,7 @@ $units = $subdivisiPlaceholders
 $allowedUnits = array_column($units, 'unit_id');
 $unitNames = array_column($units, 'nama_unit', 'unit_id');
 
-// PIC setiap unit hanya boleh anggota unit tersebut (tabel user_unit).
+// PIC setiap unit hanya boleh anggota unit tersebut (users_anggota.unit_id).
 $unitMembers = [];
 $memberOfUnit = [];
 if ($allowedUnits) {
@@ -41,12 +41,11 @@ if ($allowedUnits) {
         $memberParams['mu' . $i] = $unitId;
     }
     $members = q(
-        'SELECT uu.unit_id, u.user_id, u.username, pk.pic_kreatif_id, pk.nama_pic
-           FROM user_unit uu
-           JOIN ONLY users u ON u.user_id = uu.user_id
-           JOIN pic_kreatif pk ON pk.pic_kreatif_id = u.pic_kreatif_id
-          WHERE uu.unit_id IN (' . implode(',', $memberPlaceholders) . ')
-          ORDER BY pk.nama_pic',
+        'SELECT ua.unit_id, u.user_id, u.username, u.user_id AS pic_kreatif_id, u.nama AS nama_pic
+           FROM users_anggota ua
+           JOIN ONLY users u ON u.user_id = ua.user_id
+          WHERE ua.unit_id IN (' . implode(',', $memberPlaceholders) . ')
+          ORDER BY u.nama',
         $memberParams
     )->fetchAll();
     foreach ($members as $member) {
@@ -164,7 +163,7 @@ require __DIR__ . '/../../includes/header.php';
 <?php endforeach; ?>
 
 <div class="card">
-    <div class="muted small"><?= e($project['nomor_project']) ?> · <?= e($project['nama_divisi']) ?> · deadline <?= e($project['deadline'] ?? '—') ?></div>
+    <div class="muted small"><?= e($project['nomor_proyek']) ?> · <?= e($project['nama_divisi']) ?> · deadline <?= e($project['deadline'] ?? '—') ?></div>
     <h2 style="margin:4px 0 12px"><?= e($project['nama_proyek']) ?></h2>
     <p class="muted small mt0">
         Jenis konten <strong><?= e(implode(', ', array_column($jenisList, 'nama_jenis'))) ?></strong> →

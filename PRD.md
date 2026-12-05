@@ -161,24 +161,24 @@ Skema: `kreatif`. Seluruh PK/FK menggunakan ID string 10 karakter kecuali `submi
 
 ### 8.2 Akun & Penugasan Unit
 
-- **users** `(user_id PK, nama, username UNIQUE, password_hash, pic_kreatif_id FK nullable, pic_peminta_id FK nullable, chk_user_pic)` — peran ditentukan dari subclass: `users_admin`, `users_peminta`, `users_anggota` (inheritance).
-- **user_unit** `(user_id FK, unit_id FK, PK(user_id,unit_id))` — anggota kreatif per unit (boleh >1 unit).
+- **users** `(user_id PK, nama, username UNIQUE, password_hash, pic_kreatif_id FK nullable, pic_peminta_id FK nullable, chk_user_pic)` — peran ditentukan dari tabel subclass biasa (PK/FK): `users_admin`, `users_peminta`, `users_anggota`.
+- **users_anggota** `(user_id PK FK, unit_id FK NOT NULL)` — anggota kreatif dan unitnya (satu staff = satu unit). Tabel `user_unit` tidak dipakai lagi.
 
 ### 8.3 Proyek
 
-- **proyek** `(project_id PK, subdivisi_id FK, nomor_project, tanggal_pengajuan, pdf_copm, nama_proyek, status_id FK, divisi_id FK, pic_peminta_id FK, pic_kreatif_id FK nullable, drive_hasil_copm, deadline, publish_date, publish_time, jenis_content_id FK (jenis utama), keterangan, created_by FK, chk_nama_proyek, chk_publish_time_date, fk_proyek_jenis_subdivisi)`
+- **proyek** `(project_id PK, subdivisi_id FK, nomor_proyek, tanggal_pengajuan, brief_copm, nama_proyek, status_id FK, divisi_id FK, pic_peminta_id FK, pic_kreatif_id FK nullable, drive_hasil_copm, deadline, publish_date, publish_time, jenis_content_id FK (jenis utama), keterangan, chk_nama_proyek, chk_publish_time_date, fk_proyek_jenis_subdivisi)`
 - **proyek_unit** `(project_id FK, unit_id FK, PK(project_id,unit_id), work_order, pic_kreatif_id FK, uq_proyek_unit_urutan UNIQUE(project_id,work_order))`
 - **proyek_jenis** `(project_id FK, jenis_content_id FK, PK(project_id,jenis_content_id))` — jenis terpilih (>1).
 - **proyek_platform** `(project_id FK, social_media_id FK, PK(project_id,social_media_id))`.
 
 ### 8.4 Alur Kerja (Approval)
 
-- **submisi** `(submisi_id SERIAL PK, project_id FK, versi, drive_link, submitted_by FK, submitted_at, admin_id FK nullable, admin_decided_at nullable, keputusan CHECK (approved/rejected) nullable, catatan, approver_id FK nullable, decided_at nullable, UNIQUE(project_id,versi), chk_submisi_keputusan, chk_submisi_penolakan)`
-- **submisi_unit** `(submisi_unit_id SERIAL PK, project_id FK, unit_id FK, work_order, drive_link, submitted_by FK, submitted_at, UNIQUE(project_id,unit_id))`.
+- **submisi** `(submisi_id SERIAL PK, project_id FK, versi, hasil_link, submitted_by FK, submitted_at, admin_id FK nullable, admin_decided_at nullable, keputusan CHECK (approved/rejected) nullable, catatan, approver_id FK nullable, decided_at nullable, UNIQUE(project_id,versi), chk_submisi_keputusan, chk_submisi_penolakan)`
+- **submisi_unit** `(submisi_unit_id SERIAL PK, project_id FK, unit_id FK, work_order, hasil_link, submitted_by FK, submitted_at, UNIQUE(project_id,unit_id))`.
 
 ### 8.5 Index
 
-`idx_proyek_status`, `idx_proyek_subdivisi`, `idx_proyek_divisi`, `idx_proyek_jenis`, `idx_proyek_created_by`, `idx_proyek_pic_kreatif`, `idx_proyek_tanggal`, `idx_proyek_jenis_jenis`, `idx_user_unit_unit`, `idx_proyek_unit_project`, `idx_proyek_unit_pic`, `idx_submisi_project`, `idx_submisi_unit_project`.
+`idx_proyek_status`, `idx_proyek_subdivisi`, `idx_proyek_divisi`, `idx_proyek_jenis`, `idx_proyek_pic_kreatif`, `idx_proyek_tanggal`, `idx_proyek_jenis_jenis`, `idx_users_anggota_unit`, `idx_proyek_unit_project`, `idx_proyek_unit_pic`, `idx_submisi_project`, `idx_submisi_unit_project`.
 
 ## 9. Hak Akses & Keamanan
 

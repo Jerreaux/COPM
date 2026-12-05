@@ -16,11 +16,12 @@ $statusRows = q(
 $total = array_sum(array_map(static fn ($r) => (int) $r['total'], $statusRows));
 
 $recent = q(
-    "SELECT p.*, st.nama_status, d.nama_divisi, pk.nama_pic AS pic_kreatif
+    "SELECT p.*, st.nama_status, d.nama_divisi, ku.nama AS pic_kreatif,
+              p.pic_divisi_peminta_id AS pic_peminta_id, p.pic_kreatif_id
        FROM proyek p
        JOIN status_proyek st ON st.status_id = p.status_id
        JOIN divisi_peminta d ON d.divisi_id = p.divisi_id
-       LEFT JOIN pic_kreatif pk ON pk.pic_kreatif_id = p.pic_kreatif_id
+       LEFT JOIN users ku ON ku.user_id = p.pic_kreatif_id
       WHERE $where
       ORDER BY p.tanggal_pengajuan DESC, p.project_id DESC
       LIMIT 8",
@@ -43,7 +44,7 @@ if (in_array($user['role'], ['peminta', 'admin'], true)) {
     $approvalParams = [];
     if ($user['role'] === 'peminta') {
         // Tahap 2: hanya submisi yang sudah disetujui admin.
-        $scope = 'AND p.pic_peminta_id = :pp AND l.admin_decided_at IS NOT NULL';
+        $scope = 'AND p.pic_divisi_peminta_id = :pp AND l.admin_decided_at IS NOT NULL';
         $approvalParams['pp'] = $user['pic_peminta_id'];
     } else {
         // Tahap 1: menunggu keputusan admin.
@@ -151,7 +152,7 @@ $tone = [
                 <tbody>
                 <?php foreach ($recent as $p): ?>
                     <tr>
-                        <td><?= e($p['nomor_project']) ?></td>
+                        <td><?= e($p['nomor_proyek']) ?></td>
                         <td><a href="/request/show.php?id=<?= e($p['project_id']) ?>"><?= e($p['nama_proyek']) ?></a></td>
                         <td><?= e($p['nama_divisi']) ?></td>
                         <td class="nowrap"><?= e($p['deadline'] ?? '—') ?></td>

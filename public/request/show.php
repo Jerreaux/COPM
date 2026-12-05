@@ -27,7 +27,7 @@ require __DIR__ . '/../../includes/header.php';
 <div class="card">
     <div class="pagehead" style="margin-bottom:10px">
         <div>
-            <div class="muted small"><?= e($project['nomor_project']) ?> · Diajukan <?= e($project['tanggal_pengajuan']) ?></div>
+            <div class="muted small"><?= e($project['nomor_proyek']) ?> · Diajukan <?= e($project['tanggal_pengajuan']) ?></div>
             <h2 class="mt0" style="font-size:22px;margin-top:4px"><?= e($project['nama_proyek']) ?></h2>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
@@ -46,10 +46,10 @@ require __DIR__ . '/../../includes/header.php';
         <li><span class="k">Jenis konten</span><span class="v"><?= e(implode(', ', array_column($jenisList, 'nama_jenis'))) ?></span></li>
         <li><span class="k">Subdivisi</span><span class="v"><?= e(implode(', ', array_unique(array_column($jenisList, 'nama_subdivisi')))) ?></span></li>
         <li><span class="k">PIC kreatif</span><span class="v"><?= e($project['pic_kreatif'] ?? 'Belum ditentukan') ?></span></li>
-        <li><span class="k">Dibuat oleh</span><span class="v"><?= e($project['creator'] ?? '—') ?></span></li>
+        <li><span class="k">Dibuat oleh</span><span class="v"><?= e($project['pic_peminta'] ?? '—') ?></span></li>
         <li><span class="k">Link PDF COPM</span><span class="v">
-            <?php if ($project['pdf_copm']): ?>
-                <a href="<?= e($project['pdf_copm']) ?>" target="_blank" rel="noopener">Buka PDF</a>
+            <?php if ($project['brief_copm']): ?>
+                <a href="<?= e($project['brief_copm']) ?>" target="_blank" rel="noopener">Buka PDF</a>
             <?php else: ?>—<?php endif; ?>
         </span></li>
         <li><span class="k">Hasil akhir</span><span class="v">
@@ -88,7 +88,7 @@ require __DIR__ . '/../../includes/header.php';
                                 <td><?= e($u['nama_pic'] ?? '—') ?></td>
                                 <td>
                                     <?php if ($unitSub): ?>
-                                        <a href="<?= e($unitSub['drive_link']) ?>" target="_blank" rel="noopener">Buka hasil</a>
+                                        <a href="<?= e($unitSub['hasil_link']) ?>" target="_blank" rel="noopener">Buka hasil</a>
                                         <div class="muted small"><?= e($unitSub['submitter']) ?> · <?= e($unitSub['submitted_at']) ?></div>
                                     <?php else: ?>
                                         <span class="muted small">Belum submit</span>
@@ -114,7 +114,7 @@ require __DIR__ . '/../../includes/header.php';
                             <span class="muted small"><?= e($s['submitted_at']) ?> · <?= e($s['submitter']) ?></span>
                         </div>
                         <p class="small" style="margin:8px 0">Link hasil:
-                            <a href="<?= e($s['drive_link']) ?>" target="_blank" rel="noopener"><?= e($s['drive_link']) ?></a>
+                            <a href="<?= e($s['hasil_link']) ?>" target="_blank" rel="noopener"><?= e($s['hasil_link']) ?></a>
                         </p>
                         <div class="small">
                             <?php if ($s['keputusan'] === 'approved'): ?>

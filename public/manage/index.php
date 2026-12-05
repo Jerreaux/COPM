@@ -6,14 +6,13 @@ $user = require_role(['admin']);
 
 $projects = q(
     "SELECT p.*, st.nama_status, d.nama_divisi, sd.nama_subdivisi,
-            jc.nama_jenis, pk.nama_pic AS pic_kreatif,
+            jc.nama_jenis,
             (SELECT COUNT(*) FROM proyek_unit pu WHERE pu.project_id = p.project_id) AS unit_count
        FROM proyek p
        JOIN status_proyek st ON st.status_id = p.status_id
        JOIN divisi_peminta d ON d.divisi_id = p.divisi_id
        JOIN jenis_content jc ON jc.jenis_content_id = p.jenis_content_id
        JOIN subdivisi sd ON sd.subdivisi_id = p.subdivisi_id
-       LEFT JOIN pic_kreatif pk ON pk.pic_kreatif_id = p.pic_kreatif_id
       WHERE p.status_id IN ('ST006','ST003')
          OR (p.status_id = 'ST005' AND EXISTS (
                 SELECT 1 FROM proyek_unit pu WHERE pu.project_id = p.project_id))
@@ -53,7 +52,7 @@ require __DIR__ . '/../../includes/header.php';
                 <tbody>
                 <?php foreach ($projects as $p): ?>
                     <tr>
-                        <td><?= e($p['nomor_project']) ?></td>
+                        <td><?= e($p['nomor_proyek']) ?></td>
                         <td><a href="/request/show.php?id=<?= e($p['project_id']) ?>"><?= e($p['nama_proyek']) ?></a></td>
                         <td><?= e($p['nama_divisi']) ?></td>
                         <td><?= e($p['nama_jenis']) ?></td>

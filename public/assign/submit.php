@@ -38,16 +38,16 @@ if ($latest && $latest['keputusan'] === null) {
 }
 
 $errors = [];
-$driveLink = '';
+$hasilLink = '';
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     csrf_verify();
-    $driveLink = trim((string) ($_POST['drive_link'] ?? ''));
-    if ($driveLink === '') {
+    $hasilLink = trim((string) ($_POST['hasil_link'] ?? ''));
+    if ($hasilLink === '') {
         $errors[] = 'Link hasil wajib diisi.';
-    } elseif (!is_url($driveLink)) {
+    } elseif (!is_url($hasilLink)) {
         $errors[] = 'Link hasil harus berupa URL yang valid.';
-    } elseif (mb_strlen($driveLink) > 250) {
+    } elseif (mb_strlen($hasilLink) > 250) {
         $errors[] = 'Link hasil maksimal 250 karakter.';
     }
 
@@ -82,13 +82,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             }
 
             q(
-                'INSERT INTO submisi_unit (project_id, unit_id, work_order, drive_link, submitted_by)
+                'INSERT INTO submisi_unit (project_id, unit_id, work_order, hasil_link, submitted_by)
                  VALUES (:pid, :unit, :wo, :link, :by)',
                 [
                     'pid'   => $projectId,
                     'unit'  => $unit['unit_id'],
                     'wo'    => (int) $unit['work_order'],
-                    'link'  => $driveLink,
+                    'link'  => $hasilLink,
                     'by'    => $user['user_id'],
                 ]
             );
@@ -108,9 +108,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                 )->fetchColumn();
 
                 q(
-                    'INSERT INTO submisi (project_id, versi, drive_link, submitted_by)
+                    'INSERT INTO submisi (project_id, versi, hasil_link, submitted_by)
                      VALUES (:pid, :versi, :link, :by)',
-                    ['pid' => $projectId, 'versi' => $version, 'link' => $driveLink, 'by' => $user['user_id']]
+                    ['pid' => $projectId, 'versi' => $version, 'link' => $hasilLink, 'by' => $user['user_id']]
                 );
             }
 
@@ -146,7 +146,7 @@ require __DIR__ . '/../../includes/header.php';
 <?php endforeach; ?>
 
 <div class="card" style="max-width:720px">
-    <div class="muted small"><?= e($project['nomor_project']) ?> · <?= e($project['nama_proyek']) ?></div>
+    <div class="muted small"><?= e($project['nomor_proyek']) ?> · <?= e($project['nama_proyek']) ?></div>
     <h2 style="margin:6px 0 12px">Submit hasil unit <?= e($unit['nama_unit']) ?></h2>
     <p class="muted small mt0">
         Unit ini urutan <strong><?= (int) $unit['work_order'] ?></strong>.
@@ -163,8 +163,8 @@ require __DIR__ . '/../../includes/header.php';
     <form method="post" action="/assign/submit.php?id=<?= e($projectId) ?>" class="stack">
         <?= csrf_field() ?>
         <div class="field">
-            <label for="drive_link">Link Drive hasil unit ini <span class="req">*</span></label>
-            <input type="url" id="drive_link" name="drive_link" required maxlength="250" placeholder="https://drive.google.com/..." value="<?= e($driveLink) ?>">
+            <label for="hasil_link">Link Drive hasil unit ini <span class="req">*</span></label>
+            <input type="url" id="hasil_link" name="hasil_link" required maxlength="250" placeholder="https://drive.google.com/..." value="<?= e($hasilLink) ?>">
             <span class="hint">File tidak diunggah ke server, cukup tautan Drive.</span>
         </div>
         <div class="form-actions">
@@ -186,7 +186,7 @@ require __DIR__ . '/../../includes/header.php';
                         <td class="num"><?= (int) $sub['work_order'] ?></td>
                         <td><?= e($sub['nama_unit']) ?></td>
                         <td>
-                            <a href="<?= e($sub['drive_link']) ?>" target="_blank" rel="noopener">Buka hasil</a>
+                            <a href="<?= e($sub['hasil_link']) ?>" target="_blank" rel="noopener">Buka hasil</a>
                             <div class="muted small"><?= e($sub['submitter']) ?> · <?= e($sub['submitted_at']) ?></div>
                         </td>
                     </tr>

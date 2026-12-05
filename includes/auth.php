@@ -34,7 +34,7 @@ function requester_divisi_id(array $user): string
 {
     if ($user['role'] === 'peminta' && !empty($user['pic_peminta_id'])) {
         $divisi = q(
-            'SELECT divisi_id FROM pic_peminta WHERE pic_peminta_id = :id',
+            'SELECT divisi_id FROM users_peminta WHERE user_id = :id',
             ['id' => $user['pic_peminta_id']]
         )->fetchColumn();
         if ($divisi) {
@@ -50,30 +50,29 @@ function requester_divisi_id(array $user): string
  */
 function internal_pic_peminta_id(array $user): string
 {
-    $id = 'PR' . $user['user_id'];
     $existing = q(
-        'SELECT pic_peminta_id FROM pic_peminta WHERE pic_peminta_id = :id',
-        ['id' => $id]
+        'SELECT user_id FROM users_peminta WHERE user_id = :id',
+        ['id' => $user['user_id']]
     )->fetchColumn();
-    if ($existing) {
+    if (!$existing) {
+        $byName = q(
+            'SELECT pp.user_id FROM users_peminta pp JOIN users u ON u.user_id = pp.user_id WHERE u.nama = :nama LIMIT 1',
+            ['nama' => $user['nama']]
+        )->fetchColumn();
+        if ($byName) {
+            return (string) $byName;
+        }
         q(
-            'UPDATE pic_peminta SET nama_pic = :nama, divisi_id = :divisi WHERE pic_peminta_id = :id',
-            ['id' => $existing, 'nama' => $user['nama'], 'divisi' => KREATIF_DIVISI_ID]
+            'INSERT INTO users_peminta (user_id, divisi_id) VALUES (:id, :divisi)',
+            ['id' => $user['user_id'], 'divisi' => KREATIF_DIVISI_ID]
         );
-        return (string) $existing;
+    } else {
+        q(
+            'UPDATE users_peminta SET divisi_id = :divisi WHERE user_id = :id',
+            ['id' => $user['user_id'], 'divisi' => KREATIF_DIVISI_ID]
+        );
     }
-    $byName = q(
-        'SELECT pic_peminta_id FROM pic_peminta WHERE nama_pic = :nama',
-        ['nama' => $user['nama']]
-    )->fetchColumn();
-    if ($byName) {
-        return (string) $byName;
-    }
-    q(
-        'INSERT INTO pic_peminta (pic_peminta_id, nama_pic, divisi_id) VALUES (:id, :nama, :divisi)',
-        ['id' => $id, 'nama' => $user['nama'], 'divisi' => KREATIF_DIVISI_ID]
-    );
-    return $id;
+    return (string) $user['user_id'];
 }
 
 /** Status proyek yang masih berjalan (tab Aktif di Assign). */
@@ -105,15 +104,17 @@ function current_user(): ?array
         return null;
     }
     $stmt = q(
-        'SELECT u.*, pk.nama_pic AS pic_kreatif_nama, pp.nama_pic AS pic_peminta_nama,
+        'SELECT u.*,
+                CASE WHEN EXISTS (SELECT 1 FROM users_anggota g WHERE g.user_id = u.user_id) THEN u.user_id END AS pic_kreatif_id,
+                CASE WHEN EXISTS (SELECT 1 FROM users_peminta p WHERE p.user_id = u.user_id) THEN u.user_id END AS pic_peminta_id,
+                pp.divisi_id AS pic_peminta_divisi,
                 d.nama_divisi,
                 CASE WHEN EXISTS (SELECT 1 FROM users_admin a WHERE a.user_id = u.user_id) THEN \'admin\'
-                     WHEN EXISTS (SELECT 1 FROM users_peminta p WHERE p.user_id = u.user_id) THEN \'peminta\'
                      WHEN EXISTS (SELECT 1 FROM users_anggota g WHERE g.user_id = u.user_id) THEN \'anggota\'
+                     WHEN EXISTS (SELECT 1 FROM users_peminta p WHERE p.user_id = u.user_id) THEN \'peminta\'
                      ELSE NULL END AS role
            FROM ONLY users u
-           LEFT JOIN pic_kreatif pk  ON pk.pic_kreatif_id = u.pic_kreatif_id
-           LEFT JOIN pic_peminta pp  ON pp.pic_peminta_id = u.pic_peminta_id
+           LEFT JOIN users_peminta pp ON pp.user_id = u.user_id
            LEFT JOIN divisi_peminta d ON d.divisi_id = pp.divisi_id
           WHERE u.user_id = :id',
         ['id' => $_SESSION['user_id']]
@@ -194,7 +195,7 @@ function visibility_sql(array $user, string $alias = 'p'): array
 
         case 'peminta':
             return [
-                "$alias.pic_peminta_id = :vis_picp",
+                "$alias.pic_divisi_peminta_id = :vis_picp",
                 ['vis_picp' => $user['pic_peminta_id']],
             ];
 
@@ -203,15 +204,15 @@ function visibility_sql(array $user, string $alias = 'p'): array
             $pic = $user['pic_kreatif_id'];
             if ($pic) {
                 return [
-                    "($alias.created_by = :vis_uid OR EXISTS (
+                    "EXISTS (
                         SELECT 1 FROM proyek_unit pu
                          WHERE pu.project_id = $alias.project_id
                            AND pu.pic_kreatif_id = :vis_pic
-                    ))",
-                    ['vis_uid' => $user['user_id'], 'vis_pic' => $pic],
+                    )",
+                    ['vis_pic' => $pic],
                 ];
             }
-            return ["$alias.created_by = :vis_uid", ['vis_uid' => $user['user_id']]];
+            return ['FALSE', []];
     }
 }
 
@@ -224,9 +225,6 @@ function can_view_project(array $user, array $project): bool
             return $project['pic_peminta_id'] === $user['pic_peminta_id'];
         case 'anggota':
         default:
-            if ($project['created_by'] === $user['user_id']) {
-                return true;
-            }
             if (!$user['pic_kreatif_id']) {
                 return false;
             }
@@ -249,8 +247,13 @@ function needs_pic_approval(array $project): bool
         return false;
     }
     return (bool) q(
-        "SELECT 1 FROM users_peminta WHERE pic_peminta_id = :pic LIMIT 1",
-        ['pic' => $project['pic_peminta_id']]
+        "SELECT 1 FROM users_peminta up
+          JOIN users u ON u.user_id = up.user_id
+          WHERE up.user_id = :uid
+            AND NOT EXISTS (SELECT 1 FROM users_admin a WHERE a.user_id = u.user_id)
+            AND NOT EXISTS (SELECT 1 FROM users_anggota g WHERE g.user_id = u.user_id)
+          LIMIT 1",
+        ['uid' => $project['pic_peminta_id']]
     )->fetchColumn();
 }
 
@@ -357,17 +360,19 @@ function is_url(?string $value): bool
 function find_project(string $projectId): ?array
 {
     $stmt = q(
-        'SELECT p.*, st.nama_status, d.nama_divisi, pp.nama_pic AS pic_peminta,
-                pk.nama_pic AS pic_kreatif, jc.nama_jenis, sd.nama_subdivisi,
-                cu.nama AS creator
+        'SELECT p.*, st.nama_status, d.nama_divisi,
+                p.pic_divisi_peminta_id AS pic_peminta_id,
+                p.pic_kreatif_id,
+                upu.nama AS pic_peminta,
+                kcu.nama AS pic_kreatif,
+                jc.nama_jenis, sd.nama_subdivisi
            FROM proyek p
            JOIN status_proyek st ON st.status_id = p.status_id
            JOIN divisi_peminta d ON d.divisi_id = p.divisi_id
-           LEFT JOIN pic_peminta pp ON pp.pic_peminta_id = p.pic_peminta_id
-           LEFT JOIN pic_kreatif pk ON pk.pic_kreatif_id = p.pic_kreatif_id
+           LEFT JOIN users upu ON upu.user_id = p.pic_divisi_peminta_id
+           LEFT JOIN users kcu ON kcu.user_id = p.pic_kreatif_id
            LEFT JOIN jenis_content jc ON jc.jenis_content_id = p.jenis_content_id
            LEFT JOIN subdivisi sd ON sd.subdivisi_id = p.subdivisi_id
-           LEFT JOIN ONLY users cu ON cu.user_id = p.created_by
           WHERE p.project_id = :id',
         ['id' => $projectId]
     );
@@ -394,10 +399,10 @@ function project_jenis(string $projectId): array
 function project_units(string $projectId): array
 {
     return q(
-        'SELECT pu.*, uk.nama_unit, pk.nama_pic
+        'SELECT pu.*, uk.nama_unit, pu.pic_kreatif_id, ku.nama AS nama_pic
            FROM proyek_unit pu
            JOIN unit_khusbang uk ON uk.unit_id = pu.unit_id
-           LEFT JOIN pic_kreatif pk ON pk.pic_kreatif_id = pu.pic_kreatif_id
+           LEFT JOIN users ku ON ku.user_id = pu.pic_kreatif_id
           WHERE pu.project_id = :id
           ORDER BY pu.work_order, pu.unit_id',
         ['id' => $projectId]
@@ -440,7 +445,7 @@ function can_accept_copm(array $user, array $project): bool
 /** COPM hanya boleh diubah/dihapus pembuatnya (atau admin) selama masih Pending. */
 function can_edit_copm(array $user, array $project): bool
 {
-    return ($user['role'] === 'admin' || $project['created_by'] === $user['user_id'])
+    return ($user['role'] === 'admin' || $project['pic_peminta_id'] === $user['user_id'])
         && $project['status_id'] === 'ST002';
 }
 
@@ -454,7 +459,7 @@ function validate_copm_input(array $input): array
     $values = [
         'nama_proyek'      => trim((string) ($input['nama_proyek'] ?? '')),
         'deadline'         => trim((string) ($input['deadline'] ?? '')),
-        'pdf_copm'         => trim((string) ($input['pdf_copm'] ?? '')),
+        'brief_copm'         => trim((string) ($input['brief_copm'] ?? '')),
         'jenis_content_ids' => array_values(array_unique(array_filter(
             (array) ($input['jenis_content_ids'] ?? []),
             'is_string'
@@ -482,10 +487,10 @@ function validate_copm_input(array $input): array
     } elseif ($values['deadline'] < date('Y-m-d')) {
         $errors[] = 'Deadline tidak boleh sebelum tanggal pengajuan.';
     }
-    if ($values['pdf_copm'] !== '' && !is_url($values['pdf_copm'])) {
+    if ($values['brief_copm'] !== '' && !is_url($values['brief_copm'])) {
         $errors[] = 'Link PDF COPM harus berupa URL yang valid.';
     }
-    if (mb_strlen($values['pdf_copm']) > 250) {
+    if (mb_strlen($values['brief_copm']) > 250) {
         $errors[] = 'Link PDF COPM maksimal 250 karakter.';
     }
     if (mb_strlen($values['keterangan']) > 2000) {

@@ -12,7 +12,7 @@ $values = [
     'divisi_id'        => $divisiId,
     'pic_peminta_id'   => (string) ($user['pic_peminta_id'] ?? ''),
     'deadline'         => '',
-    'pdf_copm'         => '',
+    'brief_copm'         => '',
     'jenis_content_ids' => [],
     'keterangan'       => '',
     'platform_mode'    => 'publikasi',
@@ -66,16 +66,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $nomor = '#' . $next;
 
             q(
-                'INSERT INTO proyek (project_id, subdivisi_id, nomor_project, tanggal_pengajuan, pdf_copm,
-                                     nama_proyek, status_id, divisi_id, pic_peminta_id, deadline,
-                                     publish_date, publish_time, jenis_content_id, keterangan, created_by)
+                'INSERT INTO proyek (project_id, subdivisi_id, nomor_proyek, tanggal_pengajuan, brief_copm,
+                                     nama_proyek, status_id, divisi_id, pic_divisi_peminta_id, deadline,
+                                     publish_date, publish_time, jenis_content_id, keterangan)
                  VALUES (:id, :sd, :nomor, CURRENT_DATE, :pdf, :nama, :status, :divisi, :pic,
-                         :deadline, :pubdate, :pubtime, :jenis, :ket, :created_by)',
+                         :deadline, :pubdate, :pubtime, :jenis, :ket)',
                 [
                     'id'         => $projectId,
                     'sd'         => $primaryJenis['subdivisi_id'],
                     'nomor'      => $nomor,
-                    'pdf'        => $values['pdf_copm'] !== '' ? $values['pdf_copm'] : null,
+                    'pdf'        => $values['brief_copm'] !== '' ? $values['brief_copm'] : null,
                     'nama'       => $values['nama_proyek'],
                     'status'     => 'ST002',
                     'divisi'     => $values['divisi_id'],
@@ -85,7 +85,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
                     'pubtime'    => $values['publish_time'] !== '' ? $values['publish_time'] : null,
                     'jenis'      => $primaryJenis['jenis_content_id'],
                     'ket'        => $values['keterangan'] !== '' ? $values['keterangan'] : null,
-                    'created_by' => $user['user_id'],
                 ]
             );
             foreach ($values['jenis_content_ids'] as $jenisId) {

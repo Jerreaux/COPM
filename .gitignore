@@ -1,7 +1,10 @@
 config/config.php
+.env
 .DS_Store
 *.log
 .cloud-attachments/
 .freebuff/
-.impeccable/review/
+.agents/
+.impeccable/
+skills-lock.json
 database/backups/

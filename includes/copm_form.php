@@ -21,7 +21,7 @@ $divisiNama = $divisiId !== ''
     : '';
 $picPemintaId = (string) ($values['pic_peminta_id'] ?? '');
 $picPemintaNama = $picPemintaId !== ''
-    ? (string) q('SELECT nama_pic FROM pic_peminta WHERE pic_peminta_id = :id', ['id' => $picPemintaId])->fetchColumn()
+    ? (string) q('SELECT u.nama FROM users_peminta pp JOIN users u ON u.user_id = pp.user_id WHERE pp.user_id = :id', ['id' => $picPemintaId])->fetchColumn()
     : '';
 $isInternal = $platformMode === 'internal';
 ?>
@@ -100,8 +100,8 @@ $isInternal = $platformMode === 'internal';
             <input type="time" id="publish_time" name="publish_time" value="<?= e(substr((string) ($values['publish_time'] ?? ''), 0, 5)) ?>">
         </div>
         <div class="field full">
-            <label for="pdf_copm">Link PDF COPM</label>
-            <input type="url" id="pdf_copm" name="pdf_copm" maxlength="250" placeholder="https://drive.google.com/..." value="<?= e($values['pdf_copm']) ?>">
+            <label for="brief_copm">Link PDF COPM</label>
+            <input type="url" id="brief_copm" name="brief_copm" maxlength="250" placeholder="https://drive.google.com/..." value="<?= e($values['brief_copm']) ?>">
         </div>
         <div class="field full">
             <label for="keterangan">Keterangan</label>

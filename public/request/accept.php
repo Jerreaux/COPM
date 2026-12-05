@@ -36,8 +36,8 @@ try {
     flash(
         'success',
         $keputusan === 'accept'
-            ? 'COPM ' . $project['nomor_project'] . ' di-accept dan sekarang masuk Manage.'
-            : 'COPM ' . $project['nomor_project'] . ' ditolak.'
+            ? 'COPM ' . $project['nomor_proyek'] . ' di-accept dan sekarang masuk Manage.'
+            : 'COPM ' . $project['nomor_proyek'] . ' ditolak.'
     );
     redirect('/request/index.php');
 } catch (PDOException $e) {

@@ -10,7 +10,7 @@ if ($submisiId <= 0) {
 
 $submisi = q(
     "SELECT s.*, u.nama AS submitter,
-            p.nomor_project, p.nama_proyek, p.status_id, p.pic_peminta_id, p.deadline,
+            p.nomor_proyek, p.nama_proyek, p.status_id, p.pic_divisi_peminta_id AS pic_peminta_id, p.deadline,
             d.nama_divisi,
             COALESCE((SELECT string_agg(sd2.nama_subdivisi, ', ' ORDER BY sd2.nama_subdivisi)
                         FROM proyek_jenis pj
@@ -133,7 +133,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             } else {
                 q(
                     "UPDATE proyek SET status_id = 'ST001', drive_hasil_copm = :hasil WHERE project_id = :id",
-                    ['hasil' => $submisi['drive_link'], 'id' => $project['project_id']]
+                    ['hasil' => $submisi['hasil_link'], 'id' => $project['project_id']]
                 );
                 $pdo->commit();
                 flash('success', 'COPM diterima dan masuk Archive.');
@@ -158,7 +158,7 @@ require __DIR__ . '/../../includes/header.php';
 
 <div class="split">
     <div class="card">
-        <div class="muted small"><?= e($project['nomor_project']) ?> · versi <?= (int) $submisi['versi'] ?></div>
+        <div class="muted small"><?= e($project['nomor_proyek']) ?> · versi <?= (int) $submisi['versi'] ?></div>
         <h2 style="margin:4px 0 14px"><?= e($project['nama_proyek']) ?></h2>
         <ul class="meta">
             <li><span class="k">Divisi peminta</span><span class="v"><?= e($project['nama_divisi']) ?></span></li>
@@ -171,7 +171,7 @@ require __DIR__ . '/../../includes/header.php';
                 : '1 tahap — admin' ?></span></li>
         </ul>
         <p style="margin-top:16px">Link hasil:
-            <a href="<?= e($submisi['drive_link']) ?>" target="_blank" rel="noopener"><?= e($submisi['drive_link']) ?></a>
+            <a href="<?= e($submisi['hasil_link']) ?>" target="_blank" rel="noopener"><?= e($submisi['hasil_link']) ?></a>
         </p>
         <p><a class="btn small secondary" href="/request/show.php?id=<?= e($project['project_id']) ?>">Lihat detail COPM</a></p>
 

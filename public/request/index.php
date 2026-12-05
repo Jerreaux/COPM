@@ -21,14 +21,15 @@ if ($filters['status'] !== '') {
     $params['f_status'] = $filters['status'];
 }
 if ($filters['q'] !== '') {
-    $sqlWhere[] = '(p.nama_proyek ILIKE :f_q OR p.nomor_project ILIKE :f_q2)';
+    $sqlWhere[] = '(p.nama_proyek ILIKE :f_q OR p.nomor_proyek ILIKE :f_q2)';
     $params['f_q'] = '%' . $filters['q'] . '%';
     $params['f_q2'] = '%' . $filters['q'] . '%';
 }
 
 $projects = q(
-    "SELECT p.*, st.nama_status, d.nama_divisi, pp.nama_pic AS pic_peminta,
-            pk.nama_pic AS pic_kreatif, sd.nama_subdivisi,
+    "SELECT p.*, st.nama_status, d.nama_divisi, upu.nama AS pic_peminta,
+            kcu.nama AS pic_kreatif, sd.nama_subdivisi,
+            p.pic_divisi_peminta_id AS pic_peminta_id, p.pic_kreatif_id,
             (SELECT string_agg(sd2.nama_subdivisi, ', ' ORDER BY sd2.nama_subdivisi)
                FROM proyek_jenis pj
                JOIN jenis_content jc2 ON jc2.jenis_content_id = pj.jenis_content_id
@@ -37,8 +38,8 @@ $projects = q(
        FROM proyek p
        JOIN status_proyek st ON st.status_id = p.status_id
        JOIN divisi_peminta d ON d.divisi_id = p.divisi_id
-       LEFT JOIN pic_peminta pp ON pp.pic_peminta_id = p.pic_peminta_id
-       LEFT JOIN pic_kreatif pk ON pk.pic_kreatif_id = p.pic_kreatif_id
+       LEFT JOIN users upu ON upu.user_id = p.pic_divisi_peminta_id
+       LEFT JOIN users kcu ON kcu.user_id = p.pic_kreatif_id
        LEFT JOIN subdivisi sd ON sd.subdivisi_id = p.subdivisi_id
       WHERE " . implode(' AND ', $sqlWhere) . "
       ORDER BY p.tanggal_pengajuan DESC, p.project_id DESC",
@@ -106,7 +107,7 @@ require __DIR__ . '/../../includes/header.php';
                 <tbody>
                 <?php foreach ($projects as $p): ?>
                     <tr>
-                        <td><?= e($p['nomor_project']) ?></td>
+                        <td><?= e($p['nomor_proyek']) ?></td>
                         <td>
                             <a href="/request/show.php?id=<?= e($p['project_id']) ?>"><?= e($p['nama_proyek']) ?></a>
                             <div class="muted small">Pengajuan <?= e($p['tanggal_pengajuan']) ?></div>

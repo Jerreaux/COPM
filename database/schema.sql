@@ -24,17 +24,6 @@ CREATE TABLE divisi_peminta (
     nama_divisi VARCHAR(100) NOT NULL UNIQUE
 );
 
-CREATE TABLE pic_peminta (
-    pic_peminta_id VARCHAR(10) PRIMARY KEY,
-    nama_pic       VARCHAR(100) NOT NULL UNIQUE,
-    divisi_id      VARCHAR(10) NOT NULL REFERENCES divisi_peminta(divisi_id)
-);
-
-CREATE TABLE pic_kreatif (
-    pic_kreatif_id VARCHAR(10) PRIMARY KEY,
-    nama_pic       VARCHAR(100) NOT NULL UNIQUE
-);
-
 CREATE TABLE jenis_content (
     jenis_content_id VARCHAR(10) PRIMARY KEY,
     nama_jenis       VARCHAR(100) NOT NULL UNIQUE,
@@ -55,70 +44,54 @@ CREATE TABLE social_media (
 
 -- ---------------------------------------------------------------- akun
 CREATE TABLE users (
-    user_id         VARCHAR(10) PRIMARY KEY,
-    nama            VARCHAR(100) NOT NULL,
-    username        VARCHAR(50)  NOT NULL UNIQUE,
-    password_hash   VARCHAR(255) NOT NULL,
-    pic_kreatif_id  VARCHAR(10) REFERENCES pic_kreatif(pic_kreatif_id),
-    pic_peminta_id  VARCHAR(10) REFERENCES pic_peminta(pic_peminta_id),
-    CONSTRAINT chk_user_pic CHECK (
-        (pic_kreatif_id IS NULL AND pic_peminta_id IS NULL)
-     OR (pic_kreatif_id IS NOT NULL AND pic_peminta_id IS NULL)
-     OR (pic_peminta_id IS NOT NULL AND pic_kreatif_id IS NULL)
-    )
+    user_id       VARCHAR(10) PRIMARY KEY,
+    nama          VARCHAR(100) NOT NULL,
+    username      VARCHAR(50)  NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL
 );
 
--- Subclass akun berdasarkan peran (inheritance). Peran ditentukan dari
--- keanggotaan tabel subclass, bukan kolom role.
-CREATE TABLE users_admin () INHERITS (users);
-ALTER TABLE users_admin ADD CONSTRAINT users_admin_pkey PRIMARY KEY (user_id);
+-- Subclass akun berdasarkan peran (tabel biasa dengan PK/FK ke users).
+-- Peran ditentukan dari keanggotaan tabel subclass, bukan kolom role.
+-- users_anggota juga menyimpan unit_id: satu staff kreatif hanya punya satu unit.
+CREATE TABLE users_admin (
+    user_id VARCHAR(10) PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE
+);
 
-CREATE TABLE users_peminta () INHERITS (users);
-ALTER TABLE users_peminta ADD CONSTRAINT users_peminta_pkey PRIMARY KEY (user_id);
+CREATE TABLE users_peminta (
+    user_id  VARCHAR(10) PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
+    divisi_id VARCHAR(10) NOT NULL REFERENCES divisi_peminta(divisi_id)
+);
 
-CREATE TABLE users_anggota () INHERITS (users);
-ALTER TABLE users_anggota ADD CONSTRAINT users_anggota_pkey PRIMARY KEY (user_id);
+CREATE TABLE users_anggota (
+    user_id VARCHAR(10) PRIMARY KEY REFERENCES users(user_id) ON DELETE CASCADE,
+    unit_id VARCHAR(10) NOT NULL REFERENCES unit_khusbang(unit_id),
+    UNIQUE (unit_id, user_id)
+);
 
--- Subclass akun berdasarkan peran (inheritance). Tidak menambah kolom baru;
--- peran ditentukan dari keanggotaan tabel subclass.
-CREATE TABLE users_admin () INHERITS (users);
-ALTER TABLE users_admin ADD CONSTRAINT users_admin_pkey PRIMARY KEY (user_id);
-
-CREATE TABLE users_peminta () INHERITS (users);
-ALTER TABLE users_peminta ADD CONSTRAINT users_peminta_pkey PRIMARY KEY (user_id);
-
-CREATE TABLE users_anggota () INHERITS (users);
-ALTER TABLE users_anggota ADD CONSTRAINT users_anggota_pkey PRIMARY KEY (user_id);
+CREATE INDEX idx_users_anggota_unit ON users_anggota(unit_id);
 
 -- ---------------------------------------------------------------- proyek
--- Anggota kreatif yang tergabung pada tiap unit khusbang. Satu anggota
--- boleh berada di lebih dari satu unit; PIC pada proyek_unit hanya boleh
--- dipilih dari anggota unit tersebut.
-CREATE TABLE user_unit (
-    user_id VARCHAR(10) NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
-    unit_id VARCHAR(10) NOT NULL REFERENCES unit_khusbang(unit_id),
-    PRIMARY KEY (user_id, unit_id)
-);
+-- Keanggotaan staff kreatif per unit kini disimpan di users_anggota.unit_id
+-- (satu staff = satu unit). Tabel user_unit tidak dipakai lagi.
 
 -- ---------------------------------------------------------------- proyek
 CREATE TABLE proyek (
     project_id        VARCHAR(10) PRIMARY KEY,
     subdivisi_id      VARCHAR(10) NOT NULL REFERENCES subdivisi(subdivisi_id),
-    nomor_project     VARCHAR(20) NOT NULL,
+    nomor_proyek     VARCHAR(20) NOT NULL,
     tanggal_pengajuan DATE NOT NULL DEFAULT CURRENT_DATE,
-    pdf_copm          VARCHAR(250),
+    brief_copm          VARCHAR(250),
     nama_proyek       VARCHAR(250) NOT NULL,
     status_id         VARCHAR(10) NOT NULL DEFAULT 'ST002' REFERENCES status_proyek(status_id),
     divisi_id         VARCHAR(10) NOT NULL REFERENCES divisi_peminta(divisi_id),
-    pic_peminta_id    VARCHAR(10) NOT NULL REFERENCES pic_peminta(pic_peminta_id),
-    pic_kreatif_id    VARCHAR(10) REFERENCES pic_kreatif(pic_kreatif_id),
+    pic_divisi_peminta_id   VARCHAR(10) NOT NULL REFERENCES users_peminta(user_id),
+    pic_kreatif_id    VARCHAR(10) REFERENCES users_anggota(user_id),
     drive_hasil_copm  VARCHAR(250),
     deadline          DATE,
     publish_date      DATE,
     publish_time      TIME,
     jenis_content_id  VARCHAR(10) NOT NULL,
     keterangan        TEXT,
-    created_by        VARCHAR(10) REFERENCES users(user_id),
     CONSTRAINT chk_nama_proyek CHECK (LENGTH(TRIM(nama_proyek)) > 0),
     CONSTRAINT chk_publish_time_date CHECK (publish_time IS NULL OR publish_date IS NOT NULL),
     CONSTRAINT fk_proyek_jenis_subdivisi
@@ -130,7 +103,7 @@ CREATE TABLE proyek_unit (
     project_id     VARCHAR(10) NOT NULL REFERENCES proyek(project_id) ON DELETE CASCADE,
     unit_id        VARCHAR(10) NOT NULL REFERENCES unit_khusbang(unit_id),
     work_order     INT NOT NULL CHECK (work_order > 0),
-    pic_kreatif_id VARCHAR(10) NOT NULL REFERENCES pic_kreatif(pic_kreatif_id),
+    pic_kreatif_id VARCHAR(10) NOT NULL REFERENCES users_anggota(user_id),
     PRIMARY KEY (project_id, unit_id),
     CONSTRAINT uq_proyek_unit_urutan UNIQUE (project_id, work_order)
         DEFERRABLE INITIALLY DEFERRED
@@ -156,11 +129,11 @@ CREATE TABLE submisi (
     submisi_id   SERIAL PRIMARY KEY,
     project_id   VARCHAR(10) NOT NULL REFERENCES proyek(project_id) ON DELETE CASCADE,
     versi        INT NOT NULL DEFAULT 1,
-    drive_link   VARCHAR(250) NOT NULL,
+    hasil_link   VARCHAR(250) NOT NULL,
     submitted_by VARCHAR(10) NOT NULL REFERENCES users(user_id),
     submitted_at TIMESTAMP NOT NULL DEFAULT NOW(),
     -- Tahap 1 approval oleh admin; keputusan akhir tetap di kolom keputusan.
-    admin_id         VARCHAR(10) REFERENCES users(user_id),
+    admin_id         VARCHAR(10) REFERENCES users_admin(user_id),
     admin_decided_at TIMESTAMP,
     keputusan    VARCHAR(10) CHECK (keputusan IN ('approved', 'rejected')),
     catatan      TEXT,
@@ -182,7 +155,7 @@ CREATE TABLE submisi_unit (
     project_id      VARCHAR(10) NOT NULL REFERENCES proyek(project_id) ON DELETE CASCADE,
     unit_id         VARCHAR(10) NOT NULL REFERENCES unit_khusbang(unit_id),
     work_order      INT NOT NULL CHECK (work_order > 0),
-    drive_link      VARCHAR(250) NOT NULL,
+    hasil_link      VARCHAR(250) NOT NULL,
     submitted_by    VARCHAR(10) NOT NULL REFERENCES users(user_id),
     submitted_at    TIMESTAMP NOT NULL DEFAULT NOW(),
     UNIQUE (project_id, unit_id)
@@ -193,11 +166,9 @@ CREATE INDEX idx_proyek_status       ON proyek(status_id);
 CREATE INDEX idx_proyek_subdivisi    ON proyek(subdivisi_id);
 CREATE INDEX idx_proyek_divisi       ON proyek(divisi_id);
 CREATE INDEX idx_proyek_jenis        ON proyek(jenis_content_id);
-CREATE INDEX idx_proyek_created_by   ON proyek(created_by);
 CREATE INDEX idx_proyek_pic_kreatif  ON proyek(pic_kreatif_id);
 CREATE INDEX idx_proyek_tanggal      ON proyek(tanggal_pengajuan);
 CREATE INDEX idx_proyek_jenis_jenis   ON proyek_jenis(jenis_content_id);
-CREATE INDEX idx_user_unit_unit       ON user_unit(unit_id);
 CREATE INDEX idx_proyek_unit_project ON proyek_unit(project_id);
 CREATE INDEX idx_proyek_unit_pic     ON proyek_unit(pic_kreatif_id);
 CREATE INDEX idx_submisi_project     ON submisi(project_id);
