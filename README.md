@@ -1,63 +1,107 @@
 # Web COPM — Divisi Kreatif MPKMB IPB 63 × AGSN 2026
 
-Satu tempat untuk permintaan (COPM), pembagian unit, satu tahap approval, arsip, dan publikasi Divisi Kreatif (Desgraf, Promed, Pubkre). PHP native + PostgreSQL, tanpa framework.
+Satu tempat untuk permintaan desain/konten (COPM), pembagian unit, approval dua tahap, arsip, dan publikasi Divisi Kreatif (Desgraf, Promed, Pubkre). PHP native + PostgreSQL, tanpa framework.
 
 ## Kebutuhan
 
 - PHP 8.1+ dengan ekstensi `pdo_pgsql`
 - PostgreSQL 13+
+- DBeaver (Disarankan) atau `psql` untuk mengelola database
 - Tidak perlu web server lain; `php -S` cukup untuk pengembangan
 
-## Instalasi
+## Menjalankan Aplikasi
 
-1. Salin konfigurasi lalu isi kredensial database:
+### 1. Buat database `copm`
 
-   ```bash
-   cp config/config.example.php config/config.php
+**Lewat DBeaver:**
+
+1. **Database → New Database Connection** → **PostgreSQL** → isi *Host* `127.0.0.1`, *Port* `5432`, *Database* `postgres`, lalu username & password PostgreSQL-mu → **Test Connection** → **Finish**.
+2. Buka **SQL Editor** (`F3`) pada koneksi tersebut, lalu jalankan:
+
+   ```sql
+   CREATE DATABASE copm;
    ```
 
-2. Buat database kosong (contoh nama `copm`):
+   Pakai **`Ctrl+Enter`** (*Execute SQL statement*). Refresh (`F5`) sampai database `copm` muncul di panel kiri.
 
-   ```bash
-   createdb copm
-   ```
+**Lewat terminal (alternatif):**
 
-3. Jalankan skema lalu data awal. **`schema.sql` menghapus dan membuat ulang skema `kreatif`**, jadi hanya jalankan pada database yang boleh di-reset.
+```bash
+createdb copm
+```
 
-   ```bash
-   psql -d copm -f database/schema.sql
-   psql -d copm -f database/seed.sql
-   ```
+### 2. Impor skema dan data awal
 
-   Seed memuat seluruh data Fase 3 sesuai PRD v4: 3 subdivisi, 5 status (ST002 = Pending), 8 divisi peminta, 22 PIC peminta, 43 PIC kreatif, 3 jenis konten yang masing-masing terhubung ke subdivisi, 9 unit berisi 39 anggota, 5 social media (SM003 = Internal), dan 136 proyek Done beserta unit dan platformnya. Ditambah 45 akun pengguna.
+**Lewat DBeaver:**
 
-4. Jalankan aplikasi dengan document root `public/`:
+1. **File → Open File…** → pilih `database/schema.sql`.
+2. Di toolbar SQL Editor, **ganti dropdown database dari `postgres` ke `copm`**.
+3. Tekan **`Alt+X`** (*Execute SQL script*) dan tunggu sampai selesai. Jangan pakai `Ctrl+Enter`, karena itu hanya menjalankan satu statement di posisi kursor.
+4. Ulangi langkah 1–3 untuk `database/seed.sql`.
+5. Cek: `F5` di panel kiri → **Databases → copm → Schemas → kreatif → Tables** (harus ada 16 tabel), atau jalankan `SELECT COUNT(*) FROM kreatif.proyek;` (hasilnya 136).
 
-   ```bash
-   php -S 127.0.0.1:8000 -t public
-   ```
+**Lewat terminal (alternatif):**
 
-   Buka http://127.0.0.1:8000/login.php
+```bash
+psql -d copm -f database/schema.sql
+psql -d copm -f database/seed.sql
+```
+
+> **Penting:** `schema.sql` menjalankan `DROP SCHEMA IF EXISTS kreatif CASCADE`, jadi menjalankannya ulang akan **menghapus seluruh data** di schema `kreatif`. Urutan wajib: `schema.sql` dulu, baru `seed.sql`.
+
+Data yang diisi seed: 3 subdivisi, 6 status proyek, 8 divisi peminta, 3 jenis konten, 9 unit dengan 43 anggota, 5 social media (SM003 = Internal), 136 proyek Done beserta unit & platformnya, dan 66 akun pengguna.
+
+### 3. Konfigurasi
+
+```bash
+cp config/config.example.php config/config.php
+```
+
+Isi `config/config.php` sesuai koneksi database-mu:
+
+```php
+return [
+    'host'     => '127.0.0.1',
+    'port'     => '5432',      // sesuaikan dengan port PostgreSQL-mu
+    'dbname'   => 'copm',
+    'user'     => 'postgres',
+    'password' => 'password-postgres-kamu',
+];
+```
+
+Bisa juga tanpa file, lewat environment variable `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` (environment variable menang atas isi file). `config/config.php` sudah masuk `.gitignore`, jangan sampai ter-commit.
+
+### 4. Jalankan
+
+```bash
+php -S 127.0.0.1:8000 -t public
+```
+
+Buka <http://127.0.0.1:8000/login.php> dan masuk dengan akun contoh di bawah.
 
 ## Akun contoh
 
-Semua akun memakai password **`copm1234`**.
+Semua akun memakai password **`copm1234`**. Seed berisi 66 akun: 1 admin, 23 peminta, dan 43 anggota kreatif (`muhamad2` terdaftar sebagai peminta sekaligus anggota unit).
 
 | Username | Role |
 |---|---|
-| `admin` | Admin divisi kreatif (semua halaman: Manage, Assign, Approve) |
-| `zahra`, `alika`, `puspa`, `ravy` | Anggota G1 — Illustrator Sosial Media |
-| `khoirunisa`, `irvalinka` | Anggota G2 — LayVEC Sosial Media |
-| `sufiah`, `early`, `cikal`, `kaisya`, `zuhra` | Anggota G3 — Illustrator Freelance |
-| `gibran`, `anastasya`, `alya`, `daffa2` | Anggota G4 — LayVEC Freelance |
-| `najwa`, `aisyah`, `muhamad`, `umar`, `jibril` | Anggota M1 |
-| `salman`, `billal`, `arjuna` | Anggota M2 |
-| `fathan`, `muhammad`, `farhan`, `muhammad2`, `muhammad3` | Anggota M3 |
-| `ghealatik`, `namira`, `riadi`, `reihan`, `najwa2`, `faqiha` | Anggota K1 |
-| `kaylila`, `muhamad2`, `putri`, `fayza`, `amira` | Anggota K2 |
-| `faiz`, `trifena`, `salsa`, `jonathan`, `daffa` | Divisi Peminta (Approve COPM miliknya) |
+| `admin` | Admin divisi kreatif (Manage, Assign, Approve) |
+| `trifena`, `salsa`, `jonathan`, `faiz`, `daffa`, `rafa`, `muhamad2`, `pr001`–`pr010`, `pr016`–`pr021` | Divisi peminta (approve COPM miliknya) |
+| Daftar di tabel bawah | Anggota kreatif / PIC unit |
 
-Username memakai nama depan; bila nama depan sama dipakai akhiran angka (`daffa2`, `najwa2`, `muhammad2`, `muhammad3`, `muhamad2`).
+Anggota per unit:
+
+| Unit | Anggota |
+|---|---|
+| UN001 `[G1] ILLUSTRATOR SOSIAL MEDIA` | `alika`, `pc001`, `puspa`, `ravy`, `zahra` |
+| UN002 `[G2] LAYVEC SOSIAL MEDIA` | `irvalinka`, `khoirunisa`, `pc005` |
+| UN003 `[G4] LAYVEC FREELANCE` | `alya`, `anastasya`, `daffa2`, `gibran`, `pc006` |
+| UN004 `[G3] ILLUSTRATOR FREELANCE` | `cikal`, `early`, `kaisya`, `pc013`, `sufiah`, `zuhra` |
+| UN005 `[M2] POST-PRODUKSI` | `arjuna`, `billal`, `salman` |
+| UN006 `[M3] VISUAL MEDSOS` | `farhan`, `fathan`, `muhammad`, `muhammad2`, `muhammad3` |
+| UN007 `[M1] PRODUKSI` | `aisyah`, `jibril`, `muhamad`, `najwa`, `umar` |
+| UN008 `[K1] KONTEN KREATOR` | `faqiha`, `ghealatik`, `najwa2`, `namira`, `reihan`, `riadi` |
+| UN009 `[K2] ADMIN` | `amira`, `fayza`, `kaylila`, `muhamad2`, `putri` |
 
 Ganti password akun contoh sebelum dipakai sungguhan.
 
@@ -78,48 +122,16 @@ Status: `ST002` Pending, `ST006` Not started, `ST003` In progress, `ST005` Rejec
 ```
 config/    config.example.php, database.php
 database/  schema.sql, seed.sql
+docs/      dokumentasi singkat (proses bisnis, CRUD, cara menjalankan)
 includes/  auth.php, csrf.php, header.php, footer.php, copm_form.php
 public/    index.php, login.php, logout.php, assets/
-public/request/   index.php, create.php, show.php, edit.php, delete.php
+public/request/   index.php, create.php, show.php, edit.php, delete.php, accept.php
 public/manage/    index.php, take.php
 public/assign/    index.php, submit.php
 public/approve/   index.php, decide.php
 public/archive/   index.php
+scripts/   db-snapshot.sh, db-restore.sh
 ```
-
-## Deploy ke Dokploy
-
-Repo sudah menyertakan `Dockerfile` (PHP 8.4 Apache + `pdo_pgsql`, document root `public/`). Kredensial database dibaca dari environment variable, jadi `config/config.php` tidak diperlukan di server.
-
-1. **Buat database**: di Dokploy, buka Project → *Create Service* → **Database → PostgreSQL**. Catat *Internal Host*, port (5432), user, password, dan nama database.
-2. **Impor skema & seed**: aktifkan *External Port* pada database (misal 15432), lalu dari komputermu:
-
-   ```bash
-   export PGPASSWORD='password-dari-dokploy'
-   psql "host=<IP-VPS> port=15432 dbname=<db> user=<user>" -f database/schema.sql
-   psql "host=<IP-VPS> port=15432 dbname=<db> user=<user>" -f database/seed.sql
-   ```
-
-   `schema.sql` menghapus dan membuat ulang skema `kreatif`. Matikan kembali *External Port* setelah impor selesai.
-3. **Buat aplikasi**: *Create Service* → **Application** → hubungkan GitHub, pilih repo dan branch `main`.
-4. **Build**: *Build Type* = **Dockerfile**, *Dockerfile Path* = `Dockerfile`, *Docker Context Path* = `.`, dan port container **80**.
-5. **Environment** (tab Environment):
-
-   ```
-   DB_HOST=<internal host database>
-   DB_PORT=5432
-   DB_NAME=<nama database>
-   DB_USER=<user database>
-   DB_PASSWORD=<password database>
-   ```
-6. **Domain**: tab Domains → *Add Domain*, isi host (mis. `copm.domain.com`), *Container Port* `80`, aktifkan HTTPS dengan sertifikat Let's Encrypt. Arahkan DNS A record ke IP VPS.
-7. Klik **Deploy**, pantau tab *Deployments*, lalu buka domainnya.
-
-Catatan operasional:
-
-- Sesi login disimpan sebagai file di container. Aman untuk 1 replika; bila memakai lebih dari satu replika, perlu sticky session atau penyimpanan sesi bersama.
-- Ganti password seluruh akun contoh (`copm1234`) sebelum dipakai sungguhan.
-- Aplikasi berjalan pada port 80 tanpa TLS; HTTPS ditangani Traefik milik Dokploy.
 
 ## Catatan keamanan
 
